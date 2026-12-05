@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=266';
-import { createDemoApi } from './demo.js?v=266';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=267';
+import { createDemoApi } from './demo.js?v=267';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -23,7 +23,7 @@ function frenchAuthError(err) {
   if (m.includes('database error saving new user') || m.includes('jetable')) return 'Les adresses e-mail temporaires ne sont pas acceptées. Utilise ton adresse habituelle.';
   if (m.includes('invalid login')) return 'E-mail ou mot de passe incorrect.';
   if (m.includes('already registered') || m.includes('already been registered')) return 'Un compte existe déjà avec cet e-mail.';
-  if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return 'Mot de passe trop court ou trop simple (6 caractères minimum).';
+  if (m.includes('password') && (m.includes('at least') || m.includes('should') || m.includes('short') || m.includes('weak'))) return 'Mot de passe trop simple : 8 caractères minimum, avec au moins une lettre et un chiffre.';
   if (m.includes('email') && m.includes('invalid')) return 'Adresse e-mail invalide.';
   if (m.includes('not confirmed')) return 'Confirme ton adresse e-mail (lien reçu par mail) avant de te connecter.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Trop de tentatives. Réessaie dans quelques minutes.';
