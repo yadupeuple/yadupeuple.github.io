@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=267';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=268';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand));
 // Démo envoyée aux futurs partenaires (?demo&resto) : le resto partenaire de démonstration ne porte pas le nom d'un vrai restaurant.
@@ -7,7 +7,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=267';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=268';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -48,6 +48,7 @@ function withStatus(e, lat, lng) {
 
 export function createDemoApi() {
   let user = null;
+  let demoReports = 0;
   const listeners = [];
   const demoDraws = {};
   const profile = { pseudo: 'Testeur57', points: 135, level: 2, level_name: 'Curieux', next_level_at: 250, badges: ['v1', 'v10'], member_since: '2026-11-06T13:00:00Z', reports_total: 14, reports_30d: 9, restos_total: 4, top_resto: 'McDonald\'s Kinepolis', ref_code: 'AB12CD', referrals: 2, referrals_pending: 1, parrain: null, can_set_referrer: true, avatar: 'burger', banner: 'ruban_ciel', champions: [{ city: 'Thionville', month: '2026-10-01' }] };
@@ -259,10 +260,12 @@ export function createDemoApi() {
       const e = DEMO_ESTABLISHMENTS.find((x) => x.id === r.establishmentId);
       const d = distanceM(r.lat, r.lng, e.lat, e.lng);
       if (d > 100) return { ok: false, error: 'too_far', message: "Vous êtes trop loin de l'établissement pour signaler.", distance_m: Math.round(d), limit_m: 100 };
-      profile.points += 10;
+      demoReports += 1;
+      const bonus = demoReports > 1 ? 3 : 0; // à partir du 2e : « confirmé par un autre joueur »
+      profile.points += 10 + bonus;
       const nb = ['explorer', 'v50'].filter((b) => !profile.badges.includes(b));
       profile.badges.push(...nb);
-      return { ok: true, points: 10, window_pos: 1, new_badges: nb };
+      return { ok: true, points: 10 + bonus, confirm_bonus: bonus, window_pos: 1, new_badges: nb };
     },
     async myProfile() { await wait(); return user ? { ...profile } : null; },
     async badgesProgress() {
