@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=269';
-import { createDemoApi } from './demo.js?v=269';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=270';
+import { createDemoApi } from './demo.js?v=270';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -36,8 +36,18 @@ function createSupabaseApi() {
     auth: { persistSession: true, autoRefreshToken: true },
   });
 
-  async function rpc(name, args = {}) {
-    const { data, error } = await sb.rpc(name, args);
+  async function rpc(name, args = {}, opts = {}) {
+    let q = sb.rpc(name, args), timer;
+    if (opts.timeoutMs) {
+      const ctrl = new AbortController();
+      timer = setTimeout(() => ctrl.abort(), opts.timeoutMs);
+      q = q.abortSignal(ctrl.signal);
+    }
+    const { data, error } = await q;
+    clearTimeout(timer);
+    if (error && opts.timeoutMs && /abort/i.test(`${error.name} ${error.message} ${error.details}`)) {
+      throw new ApiError(opts.timeoutMessage || 'Réseau trop lent. Réessaie dans un instant.');
+    }
     if (error) {
       console.error(name, error);
       if (!error.message?.includes('fetch')) logError(`rpc ${name}: ${error.message || error.code || '?'}`, { source: 'rpc' });
@@ -143,7 +153,7 @@ function createSupabaseApi() {
     submitReport: (r) => rpc('submit_report', {
       p_establishment: r.establishmentId, p_service: r.service, p_level: r.level,
       p_wait: r.wait || null, p_lat: r.lat, p_lng: r.lng, p_accuracy_m: r.accuracy,
-    }),
+    }, { timeoutMs: 25000, timeoutMessage: 'Réseau trop lent : ton signalement n\'est peut-être pas parti. Réessaie quand tu captes mieux.' }),
     // Partenaires : liste publique, compteurs anonymes, espace du restaurateur.
     partners: () => rpc('get_partners'),
     monthlyPrize: () => rpc('get_monthly_prize'),
