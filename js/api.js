@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=271';
-import { createDemoApi } from './demo.js?v=271';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=272';
+import { createDemoApi } from './demo.js?v=272';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -30,6 +30,9 @@ function frenchAuthError(err) {
   if (m.includes('fetch') || m.includes('network')) return 'Pas de connexion internet.';
   return 'Une erreur est survenue. Réessaie.';
 }
+
+// Lien « mot de passe oublié » : Supabase revient sur l'appli avec #…type=recovery (repéré avant qu'il efface l'adresse).
+const RECOVERY_LINK = /type=recovery/.test(location.hash);
 
 function createSupabaseApi() {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -74,8 +77,20 @@ function createSupabaseApi() {
       const { data } = await sb.auth.getSession();
       return data.session?.user ?? null;
     },
-    onAuthChange(cb) {
-      sb.auth.onAuthStateChange((_e, session) => cb(session?.user ?? null));
+    onAuthChange(cb, onRecovery) {
+      sb.auth.onAuthStateChange((e, session) => {
+        cb(session?.user ?? null);
+        if (e === 'PASSWORD_RECOVERY' && onRecovery) onRecovery();
+      });
+    },
+    cameFromRecoveryLink: () => RECOVERY_LINK,
+    async sendPasswordReset(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: this.redirectUrl() });
+      if (error) throw new ApiError(frenchAuthError(error));
+    },
+    async updatePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw new ApiError(frenchAuthError(error));
     },
     async signIn(email, password) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -94,7 +109,7 @@ function createSupabaseApi() {
       return { user: data.user, needsConfirmation: false };
     },
     async signOut() { await sb.auth.signOut(); },
-    // Retour sur la même page après Google ou le lien reçu par e-mail.
+    // Retour sur la même page après Google ou le lien « mot de passe oublié ».
     redirectUrl() { return location.origin + location.pathname; },
     async signInWithGoogle() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this.redirectUrl() } });
@@ -103,10 +118,6 @@ function createSupabaseApi() {
     // Connexion avec le jeton renvoyé par le bouton officiel Google (affiche le nom de l'appli, pas l'adresse Supabase).
     async signInWithGoogleToken(token, nonce) {
       const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
-      if (error) throw new ApiError(frenchAuthError(error));
-    },
-    async sendMagicLink(email) {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: this.redirectUrl(), shouldCreateUser: true } });
       if (error) throw new ApiError(frenchAuthError(error));
     },
 

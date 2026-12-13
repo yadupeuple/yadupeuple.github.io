@@ -1,17 +1,17 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=271';
+import { api, DEMO } from './api.js?v=272';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=271';
+} from './config.js?v=272';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=271';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=271';
-import { BRAND_PATHS } from './brands.js?v=271';
+} from './levels.js?v=272';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=272';
+import { BRAND_PATHS } from './brands.js?v=272';
 
 // ---------------------------------------------------------------------------
 // État
@@ -1484,7 +1484,6 @@ function renderAuth(message = '', mode = 'login', error = '') {
     <div class="social-auth">
       <div id="gis-btn" class="gis-btn"></div>
       <button type="button" class="btn btn-social" id="auth-google">${ICON.google}Continuer avec Google</button>
-      <button type="button" class="btn btn-social" id="auth-magic">✉️ Recevoir un lien par e-mail</button>
     </div>
     <div class="or-sep"><span>ou avec un mot de passe</span></div>
     <form id="auth-form" novalidate>
@@ -1493,6 +1492,7 @@ function renderAuth(message = '', mode = 'login', error = '') {
       <label class="field"><span>Mot de passe${mode === 'signup' ? ' (8 caractères minimum, avec lettres et chiffres)' : ''}</span><input name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" ${mode === 'signup' ? 'minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="8 caractères minimum, avec au moins une lettre et un chiffre"' : ''} required></label>
       <button class="btn btn-primary" type="submit" id="auth-submit">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
     </form>
+    ${mode === 'login' ? '<p style="text-align:center;margin:12px 0 0"><button type="button" class="link-btn" id="auth-forgot">Mot de passe oublié ?</button></p>' : ''}
     <p style="text-align:center;margin:14px 0 0">
       <button class="link-btn" id="auth-switch">${mode === 'login' ? 'Pas encore de compte ? Créer un compte' : "J'ai déjà un compte : me connecter"}</button>
     </p>
@@ -1502,7 +1502,8 @@ function renderAuth(message = '', mode = 'login', error = '') {
   $('#auth-google').onclick = async () => {
     try { await api.signInWithGoogle(); } catch (err) { renderAuth(message, mode, err.message); }
   };
-  $('#auth-magic').onclick = () => renderMagic(message);
+  const fg = $('#auth-forgot');
+  if (fg) fg.onclick = () => renderForgot(message, String(new FormData($('#auth-form')).get('email') || '').trim());
   mountGoogleButton(message, mode);
   $('#auth-form').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -1582,33 +1583,64 @@ async function mountGoogleButton(message, mode) {
   }
 }
 
-function renderMagic(message = '', error = '') {
+// Mot de passe oublié : e-mail avec un lien qui ramène sur l'appli pour choisir un nouveau mot de passe.
+function renderForgot(message = '', email = '', error = '') {
   openSheet('auth', `
     <div class="sheet-head">
       <button class="round-btn" id="btn-back" aria-label="Retour">${ICON.back}</button>
-      <div class="grow"><h2>Lien de connexion</h2><div class="sub">Pas de mot de passe : tu reçois un lien par e-mail, tu cliques, c'est fait. Marche aussi pour créer un compte.</div></div>
+      <div class="grow"><h2>Mot de passe oublié</h2><div class="sub">Indique ton e-mail : tu reçois un lien pour choisir un nouveau mot de passe.</div></div>
     </div>
     ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
-    <form id="magic-form" novalidate>
-      <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
-      <button class="btn btn-primary" type="submit" id="magic-submit">Envoyer le lien</button>
+    <form id="forgot-form" novalidate>
+      <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" value="${esc(email)}" required></label>
+      <button class="btn btn-primary" type="submit" id="forgot-submit">Recevoir le lien</button>
     </form>`);
   $('#btn-back').onclick = () => renderAuth(message);
-  $('#magic-form').onsubmit = async (ev) => {
+  $('#forgot-form').onsubmit = async (ev) => {
     ev.preventDefault();
-    const email = String(new FormData(ev.target).get('email') || '').trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { renderMagic(message, 'Adresse e-mail invalide.'); return; }
-    const btn = $('#magic-submit');
+    const mail = String(new FormData(ev.target).get('email') || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { renderForgot(message, mail, 'Adresse e-mail invalide.'); return; }
+    const btn = $('#forgot-submit');
     btn.disabled = true; btn.textContent = 'Envoi…';
     try {
-      await api.sendMagicLink(email);
-      openSheet('auth', `<div class="result"><div style="font-size:40px">📬</div><h2>Regarde tes e-mails</h2><p>Un lien de connexion a été envoyé à <strong>${esc(email)}</strong>. Ouvre-le sur ce téléphone.</p></div><button class="btn btn-dark" id="btn-ok">OK</button>`);
-      $('#btn-ok').onclick = closeSheet;
-    } catch (err) { renderMagic(message, err.message); }
+      await api.sendPasswordReset(mail);
+      openSheet('auth', `<div class="result"><div style="font-size:40px">📬</div><h2>Regarde tes e-mails</h2><p>Si un compte existe avec <strong>${esc(mail)}</strong>, tu vas recevoir un lien pour choisir un nouveau mot de passe. Pense à regarder dans les spams.</p></div><button class="btn btn-dark" id="btn-ok">OK</button>`);
+      $('#btn-ok').onclick = () => renderAuth(message);
+    } catch (err) { renderForgot(message, mail, err.message); }
   };
 }
 
-// Compte créé via Google ou le lien e-mail : pseudo automatique « Membre… » à personnaliser.
+// Retour du lien « mot de passe oublié » : la personne est connectée, elle choisit son nouveau mot de passe.
+let newPasswordShown = false;
+function renderNewPassword(error = '') {
+  newPasswordShown = true;
+  openSheet('auth', `
+    <div class="sheet-head">
+      <div class="grow"><h2>Nouveau mot de passe</h2><div class="sub">Choisis ton nouveau mot de passe.</div></div>
+      <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
+    </div>
+    ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
+    <form id="newpw-form" novalidate>
+      <label class="field"><span>Nouveau mot de passe (8 caractères minimum, avec lettres et chiffres)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn btn-primary" type="submit" id="newpw-submit">Enregistrer</button>
+    </form>`);
+  $('#btn-close').onclick = closeSheet;
+  $('#newpw-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const pw = String(new FormData(ev.target).get('password') || '');
+    if (!/^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$/.test(pw)) { renderNewPassword('8 caractères minimum, avec au moins une lettre et un chiffre.'); return; }
+    const btn = $('#newpw-submit');
+    btn.disabled = true; btn.textContent = 'Un instant…';
+    try {
+      await api.updatePassword(pw);
+      openSheet('auth', `<div class="result"><div style="font-size:40px">✅</div><h2>Mot de passe changé</h2><p>C'est fait, tu es connecté.</p></div><button class="btn btn-dark" id="btn-ok">OK</button>`);
+      $('#btn-ok').onclick = closeSheet;
+    } catch (err) { renderNewPassword(err.message); }
+  };
+}
+const showNewPassword = () => { if (!newPasswordShown) renderNewPassword(); };
+
+// Compte créé via Google : pseudo automatique « Membre… » à personnaliser.
 const isAutoPseudo = (p) => /^Membre[0-9A-F]{6,}$/i.test(p || '');
 function askPseudo() {
   openSheet('pseudo', `
@@ -1714,9 +1746,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=271`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=272`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=271`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=272`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1776,7 +1808,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=271" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=272" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1850,8 +1882,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=271" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=271) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=272" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=272) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -1860,7 +1892,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=271" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=272" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -1873,7 +1905,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=271" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=272" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -1961,7 +1993,7 @@ const BADGE_ART = new Set(['v1', 'v10', 'v50', 'v100', 'v250', 'v500', 'drive10'
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=271" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=272" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2835,8 +2867,9 @@ function endBoot() {
 
 async function start() {
   if (DEMO) $('#demo-banner').hidden = false;
-  api.onAuthChange(onUserChanged);
+  api.onAuthChange(onUserChanged, showNewPassword);
   const user = await api.getUser().catch(() => null);
+  if (user && api.cameFromRecoveryLink()) setTimeout(showNewPassword, 2500); // laisse passer l'accueil / la plongée
   mark('user');
   onUserChanged(user).catch(() => {}); // profil et favoris se chargent en parallèle : on n'attend plus avant de lancer la carte
   document.body.classList.add('intro'); // liste du bas cachée jusqu'à la fin de l'animation
@@ -2999,7 +3032,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=271" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.png?v=272" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>
