@@ -5,31 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Y'a du peuple ? — L'affluence des fast-foods en direct</title>
   <meta name="description" content="Y'a du peuple au McDo, au Burger King ou au KFC ? Regarde l'affluence en direct, en salle et au Drive, avant d'y aller. Gratuit, sans inscription.">
-  <link rel="canonical" href="https://yadupeuple.github.io/">
+  <link rel="canonical" href="https://yadupeuple.fr/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Y'a du peuple ?">
   <meta property="og:locale" content="fr_FR">
-  <meta property="og:url" content="https://yadupeuple.github.io/">
+  <meta property="og:url" content="https://yadupeuple.fr/">
   <meta property="og:title" content="Y'a du peuple ? — L'affluence des fast-foods en direct">
   <meta property="og:description" content="Salle ou Drive : regarde s'il y a du monde avant d'y aller. Gratuit.">
-  <meta property="og:image" content="https://yadupeuple.github.io/icons/og.png">
+  <meta property="og:image" content="https://yadupeuple.fr/icons/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://yadupeuple.github.io/icons/og.png">
+  <meta name="twitter:image" content="https://yadupeuple.fr/icons/og.png">
   <meta name="theme-color" content="#0B1F3A" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0B1F3A" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#0B1F3A">
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preconnect" href="https://ygekcpnsjbbdgtmlxdce.supabase.co" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/fav-64.png?v=270" type="image/png" sizes="64x64">
-  <link rel="icon" href="icons/fav-192.png?v=270" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="icons/icon-512.png?v=270">
+  <link rel="icon" href="icons/fav-64.png?v=271" type="image/png" sizes="64x64">
+  <link rel="icon" href="icons/fav-192.png?v=271" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-512.png?v=271">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=270" id="app-css">
+  <link rel="stylesheet" href="css/app.css?v=271" id="app-css">
   <style>/* Secours si app.css n'arrive pas : on garde l'écran turquoise au lieu d'une page sans style */
     html.booting, html.booting body, html.css-wait, html.css-wait body { background:#46B8B9; margin:0 }
     html.booting body > *:not(#welcome), html.css-wait body > * { visibility:hidden }
@@ -76,7 +76,7 @@
   <section class="welcome" id="welcome" hidden>
     <div class="welcome-inner">
       <div class="welcome-logo">
-        <img src="icons/logo-boot.png?v=270" alt="Y'a du peuple ?" width="242" height="203">
+        <img src="icons/logo-boot.png?v=271" alt="Y'a du peuple ?" width="242" height="203">
       </div>
       <h1 class="sr-only">Y'a du peuple&nbsp;?</h1>
       <p class="slogan" id="slogan">Venu pour manger, pas pour poireauter.</p>
@@ -95,7 +95,7 @@
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="js/app.js?v=270"></script>
+  <script type="module" src="js/app.js?v=271"></script>
   <script>
   /* Contrôle du style : si app.css n'a pas été appliqué (réseau coupé au 1er chargement), on le redemande, puis on recharge la page une fois. */
   (function () {
@@ -105,7 +105,7 @@
       document.documentElement.classList.add('css-wait');
       if (n === 0) {
         var l = document.createElement('link'); l.rel = 'stylesheet';
-        l.href = 'css/app.css?v=270&r=' + Date.now(); document.head.appendChild(l);
+        l.href = 'css/app.css?v=271&r=' + Date.now(); document.head.appendChild(l);
         setTimeout(function () { check(1); }, 2500);
       } else if (!sessionStorage.getItem('ydp_css_reload')) {
         sessionStorage.setItem('ydp_css_reload', '1'); location.reload();
