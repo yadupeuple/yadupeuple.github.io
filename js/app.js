@@ -1,17 +1,17 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=275';
+import { api, DEMO } from './api.js?v=276';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=275';
+} from './config.js?v=276';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=275';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=275';
-import { BRAND_PATHS } from './brands.js?v=275';
+} from './levels.js?v=276';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=276';
+import { BRAND_PATHS } from './brands.js?v=276';
 
 // ---------------------------------------------------------------------------
 // État
@@ -1759,9 +1759,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=275`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=276`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=275`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=276`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1817,11 +1817,11 @@ async function renderAccount(tab = 'profil', opts = {}) {
         <div><strong>${(p.badges || []).length}</strong><span>badges</span></div>
       </div>
       ${p.top_resto ? `<div class="top-resto"><span class="star">⭐</span><div>Ton resto le plus signalé :<br><strong>${esc(p.top_resto)}</strong></div></div>` : ''}
-      ${champHtml(p.champions)}
+      ${p.is_admin ? founderHtml() : ''}${champHtml(p.champions)}
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=275" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=276" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1895,8 +1895,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=275" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=275) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=276" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=276) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -1905,7 +1905,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=275" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=276" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -1918,7 +1918,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=275" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=276" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -1976,11 +1976,16 @@ async function openPublicProfile(pseudo, back) {
         <div><strong>${p.reports_total}</strong><span>signalements</span></div>
         <div><strong>${p.restos_total}</strong><span>restos</span></div>
       </div>
-      ${champHtml(p.champions)}
+      ${p.founder ? founderHtml() : ''}${champHtml(p.champions)}
     </div>
     <div class="section-title">Badges (${p.badges.length})</div>
     ${p.badges.length ? `<div class="pub-badges">${p.badges.map((b) => `<span class="pub-badge">${badgeImg(b.code)} ${esc(b.name)}</span>`).join('')}</div>` : '<p class="muted">Pas encore de badge.</p>'}`);
   $('#btn-back').onclick = back;
+}
+
+// Compte fondateur (app_admins) : hors classement, podium, tirage et titres de ville (décidé par la base).
+function founderHtml() {
+  return '<div class="champs"><div class="champ"><span class="cup">👑</span><div><strong>Fondateur</strong> de Y\'a du peuple ?<small>Hors classement</small></div></div></div>';
 }
 
 // Champion de ville : titres calculés par la base le 1er du mois (city_champions).
@@ -2006,7 +2011,7 @@ const BADGE_ART = new Set(['v1', 'v10', 'v50', 'v100', 'v250', 'v500', 'drive10'
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=275" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=276" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2120,7 +2125,8 @@ async function renderLeaderboard(body, city = null, scope = 'month') {
     const gap = Number(above.points) - Number(m.points) + 1;
     return ` · encore ${gap} pt${gap > 1 ? 's' : ''} pour passer ${ord(m.rang - 1)}`;
   };
-  if (state.user) myRankBar(me
+  if (state.user && state.profile?.is_admin) myRankBar('<span class="lb-av" style="font-size:26px">👑</span><div class="grow"><div class="t">Fondateur</div><div class="s">Hors classement : tu organises les lots</div></div>');
+  else if (state.user) myRankBar(me
     ? `<span class="lb-av">${custom.avatar(me.avatar)}</span><div class="grow"><div class="t">${esc(me.pseudo)}</div><div class="s">${me.points} pts${gapTxt(me)}</div></div><span class="lb-me-rank">${ord(me.rang)}</span>`
     : '<div class="grow"><div class="t">Pas encore classé</div><div class="s">Fais un signalement pour entrer dans le classement !</div></div>');
   $('#lb-list').querySelectorAll('.lb-row').forEach((li) => li.onclick = () => openPublicProfile(li.dataset.pseudo, () => renderAccount('classement')));
@@ -2229,6 +2235,7 @@ function settingsHtml(resto = null) {
         <button type="button" class="link-btn" id="btn-export">Télécharger mes données</button><span>·</span><a class="link-btn" href="confidentialite.html">Règles de confidentialité</a>
         <a class="link-btn" href="cgu.html">Conditions d'utilisation</a><span>·</span><a class="link-btn" href="mentions-legales.html">Mentions légales</a>
       </div>
+      <div class="legal-small">Y'a du peuple ? · créée en Moselle par <button type="button" class="link-btn" id="btn-founder">Fondateur 👑</button></div>
       <div class="legal-small">Tes données (pseudo, signalements, badges, favoris) t'appartiennent : tu peux les récupérer ou supprimer ton compte à tout moment.</div>
     </div>
   `;
@@ -2254,6 +2261,7 @@ function bindSettings(body, resto = null) {
     const clr = $('#offer-clear', body);
     if (clr) clr.onclick = () => send({ title: '' });
   }
+  const bf = $('#btn-founder', body); if (bf) bf.onclick = () => openPublicProfile('Fondateur', () => renderAccount('reglages'));
   $('#btn-export', body).onclick = async () => {
     try {
       const data = await api.exportMyData();
@@ -3045,7 +3053,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=275" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.png?v=276" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>

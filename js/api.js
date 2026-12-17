@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=275';
-import { createDemoApi } from './demo.js?v=275';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=276';
+import { createDemoApi } from './demo.js?v=276';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
