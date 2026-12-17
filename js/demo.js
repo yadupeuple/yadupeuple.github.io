@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=279';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=280';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand));
 // Démo envoyée aux futurs partenaires (?demo&resto) : le resto partenaire de démonstration ne porte pas le nom d'un vrai restaurant.
@@ -7,7 +7,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=279';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=280';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -351,6 +351,7 @@ export function createDemoApi() {
       return { ok: true, generated_at: new Date().toISOString(),
         accounts: { total: 41, today: 3, week: 17, with_report: 29, active_7d: 22, testeur_badges: 29, referred: 6, push_users: 9, favorites: 64 },
         reports: { total: 286, today: 23, week: 158, salle_21d: 171, drive_21d: 115 }, days,
+        today_restos: [{ name: 'Burger King Metz Technopole', city: 'Metz', n: 3, drive: 1, last_level: 'calme', last_at: new Date(Date.now() - 12 * 60000).toISOString() }, { name: 'Le Fast-food du coin', city: 'Thionville', n: 2, drive: 0, last_level: 'frequente', last_at: new Date(Date.now() - 95 * 60000).toISOString() }],
         cities: [{ city: 'Metz', n: 96 }, { city: 'Thionville', n: 71 }, { city: 'Mondelange', n: 30 }, { city: 'Hagondange', n: 22 }, { city: 'Woippy', n: 14 }],
         top: [{ pseudo: 'BurgerHunter', n: 31, last_at: new Date().toISOString() }, { pseudo: 'DriveMaster', n: 24, last_at: new Date().toISOString() }, { pseudo: 'Testeur57', n: 19, last_at: new Date().toISOString() }],
         feedback: { total: 12, week: 5, last: [
