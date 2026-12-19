@@ -20,3 +20,7 @@
 - Début des vidéos (19/12, remarque d'Alexis) : jamais figé dans les 2-3 premières secondes ; du mouvement dès la 1re image (éléments qui arrivent, compteur qui défile, légère oscillation). Exemple : j8b.html (voitures qui entrent, chrono 00:00 → 20:00).
 - Véhicules (19/12, demande d'Alexis) : toujours en marche avant. La voiture de kit.js regarde vers la droite (capot + phare jaune à droite) ; si elle se déplace vers la gauche, passer flip=true.
 - Anti-auréoles (19/12) : grain fin dans base.css (body::after, opacité .09), images en JPEG qualité 98, encodage -crf 15 -tune grain. Sinon les dégradés font des anneaux visibles après compression.
+
+- Écrire « drive » en minuscule dans les textes, légendes, vidéos et messages (nom commun ; demande d'Alexis 19/12/2026). Majuscule seulement en début de phrase.
+- Accroches (19/12/2026, Alexis) : affirmatives et directes, jamais de question dans la 1re seconde ni en 1re ligne de légende ; gros texte (74-80 px) dès 0 s. On reste 1 mois sur le compte actuel (bilan vers le 19/01/2027) avant d'envisager un compte dédié.
+- Tout toujours centré (textes, voitures, images) ; vérifier le centrage des textes ajoutés. Rangées de voitures/personnages : couleurs variées, jamais les mêmes couleurs dans le même ordre sur deux lignes d'affilée (19/12/2026).
