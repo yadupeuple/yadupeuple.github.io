@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=280';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=281';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand));
 // Démo envoyée aux futurs partenaires (?demo&resto) : le resto partenaire de démonstration ne porte pas le nom d'un vrai restaurant.
@@ -7,7 +7,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=280';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=281';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -52,7 +52,7 @@ export function createDemoApi() {
   const listeners = [];
   const demoDraws = {};
   const profile = { pseudo: 'Testeur57', points: 135, level: 2, level_name: 'Curieux', next_level_at: 250, badges: ['v1', 'v10'], member_since: '2026-11-06T13:00:00Z', reports_total: 14, reports_30d: 9, restos_total: 4, top_resto: 'McDonald\'s Kinepolis', ref_code: 'AB12CD', referrals: 2, referrals_pending: 1, parrain: null, can_set_referrer: true, avatar: 'burger', banner: 'ruban_ciel', champions: [{ city: 'Thionville', month: '2026-10-01' }] };
-  if (new URLSearchParams(location.search).has('fondateur')) { profile.is_admin = true; profile.pseudo = 'Fondateur'; } // démo du compte fondateur (hors classement)
+  if (new URLSearchParams(location.search).has('fondateur')) { profile.is_admin = true; profile.pseudo = 'Fondateur'; profile.banner = 'ruban_fondateur'; profile.avatar = 'badge_fondateur'; profile.badges.unshift('fondateur'); } // démo du compte fondateur (hors classement)
   const favorites = new Set(['1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42']);
   const demoPartner = { id: '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42', founder: true, tagline: 'Restaurant de démonstration', link_url: 'https://exemple.fr', link_label: 'Voir le menu', phone: '03 82 00 00 00',
     offer: { title: '-10 % sur le menu', details: 'Sur présentation de l\'appli en caisse.', only_when_calm: true, ends_at: new Date(Date.now() + 5 * 3600e3).toISOString() } };
@@ -169,6 +169,8 @@ export function createDemoApi() {
         ['banner', 'ruban_etoile_or', 'icons/banners/ruban_etoile_or.webp', 60],
         ['banner', 'ruban_flamme_violet', 'icons/banners/ruban_flamme_violet.webp', 85],
         ['banner', 'ruban_couronne', 'icons/banners/ruban_couronne.webp', 100],
+        ['banner', 'ruban_fondateur', 'icons/banners/ruban_fondateur.webp', 1, 'fondateur'],
+        ['avatar', 'badge_fondateur', 'icons/badges/fondateur.webp', 1, 'fondateur'],
         // badge testeur caché jusqu'au lancement (beta_badge_visible)
         //        ['avatar', 'badge_testeur', 'icons/badges/testeur.webp', 1, 'testeur'],
         ['avatar', 'badge_v1', 'icons/badges/v1.webp', 1, 'v1'],
@@ -275,6 +277,7 @@ export function createDemoApi() {
       await wait();
       if (!user) return [];
       return [
+        ...(profile.is_admin ? [['fondateur', 'Fondateur', 'Fondateur', "Créateur de Y'a du peuple ?", true, 1, 1]] : []),
         ['v1', 'Volume', 'Premier signalement', 'Faire 1 signalement', true, 1, 1],
         // caché jusqu'au lancement : ['testeur', 'Spécial', 'Testeur fondateur', "A testé l'appli avant son lancement", true, 1, 1],
         ['v10', 'Volume', '5 signalements', 'Faire 5 signalements', true, 5, 5],

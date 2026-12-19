@@ -1,17 +1,17 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=280';
+import { api, DEMO } from './api.js?v=281';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=280';
+} from './config.js?v=281';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=280';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=280';
-import { BRAND_PATHS } from './brands.js?v=280';
+} from './levels.js?v=281';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=281';
+import { BRAND_PATHS } from './brands.js?v=281';
 
 // ---------------------------------------------------------------------------
 // État
@@ -1759,9 +1759,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=280`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=281`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=280`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=281`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1821,7 +1821,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=280" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=281" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1895,17 +1895,17 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=280" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=280) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=281" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=281) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
   // --ty = milieu vertical de la bande du ruban, au centre (mesuré sur les images v240, outils/rubans_decoupe_v3.py)
-  RIB: { ruban_ciel: ['39.3%', '#1c4e7f'], ruban_bonbon: ['41.7%', '#7a1f55'], ruban_rouge_simple: ['39.8%', '#6a0505'], ruban_orange: ['39.8%', '#7a3a00'], ruban_violet: ['40.4%', '#3d1466'], ruban_laurier: ['40.4%', '#1e5a4c'], ruban_nuit: ['39.5%', '#04203f'], ruban_vache: ['39.3%', '#5a3418'], ruban_damier: ['40.0%', '#111111'], ruban_flammes: ['40.1%', '#4a0a05'], ruban_vert: ['48%', '#1f5a0f', 0.86], ruban_engrenage: ['50.5%', '#064450', 0.86], ruban_coeur: ['52%', '#7d0f45', 0.86], ruban_fleurs: ['50.5%', '#245c0b', 0.86], ruban_flocon: ['48%', '#0b3a7a', 0.86], ruban_etoile_violet: ['46.5%', '#3a0b5c', 0.86], ruban_etoile_or: ['49%', '#6e3300', 0.86], ruban_diamant: ['48%', '#0a2f6e', 0.86], ruban_flamme_violet: ['55%', '#2e0a52', 0.86], ruban_couronne: ['61.5%', '#5a0606', 0.86] },
+  RIB: { ruban_ciel: ['39.3%', '#1c4e7f'], ruban_bonbon: ['41.7%', '#7a1f55'], ruban_rouge_simple: ['39.8%', '#6a0505'], ruban_orange: ['39.8%', '#7a3a00'], ruban_violet: ['40.4%', '#3d1466'], ruban_laurier: ['40.4%', '#1e5a4c'], ruban_nuit: ['39.5%', '#04203f'], ruban_vache: ['39.3%', '#5a3418'], ruban_damier: ['40.0%', '#111111'], ruban_flammes: ['40.1%', '#4a0a05'], ruban_vert: ['48%', '#1f5a0f', 0.86], ruban_engrenage: ['50.5%', '#064450', 0.86], ruban_coeur: ['52%', '#7d0f45', 0.86], ruban_fleurs: ['50.5%', '#245c0b', 0.86], ruban_flocon: ['48%', '#0b3a7a', 0.86], ruban_etoile_violet: ['46.5%', '#3a0b5c', 0.86], ruban_etoile_or: ['49%', '#6e3300', 0.86], ruban_diamant: ['48%', '#0a2f6e', 0.86], ruban_flamme_violet: ['55%', '#2e0a52', 0.86], ruban_couronne: ['61.5%', '#5a0606', 0.86], ruban_fondateur: ['54%', '#04203f', 0.9] },
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=280" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=281" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -1918,13 +1918,15 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=280" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=281" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
   };
-  const avatars = custom.list.filter((c) => c.kind === 'avatar' && !c.requires_badge);
-  const badgeAv = custom.list.filter((c) => c.kind === 'avatar' && c.requires_badge)
+  // Ruban et badge du fondateur : visibles seulement sur le compte fondateur (la base les réserve aussi : badge « fondateur » jamais attribué à quelqu'un d'autre).
+  const vis = (c) => c.requires_badge !== 'fondateur' || p.is_admin;
+  const avatars = custom.list.filter(vis).filter((c) => c.kind === 'avatar' && !c.requires_badge);
+  const badgeAv = custom.list.filter(vis).filter((c) => c.kind === 'avatar' && c.requires_badge)
     .sort((a, b) => (mine.has(b.requires_badge) - mine.has(a.requires_badge)));
   openSheet('custom', `
     <div class="sheet-head">
@@ -1932,7 +1934,7 @@ async function openCustomize() {
       <div class="grow"><h2>Personnaliser mon profil</h2><div class="sub">Niveau ${lvl} · rubans et images se débloquent en montant de niveau, et avec tes badges.</div></div>
     </div>
     <div class="section-title">Ruban (porte ton pseudo)</div>
-    <div class="cz-grid banners">${custom.list.filter((c) => c.kind === 'banner').map(cell).join('')}</div>
+    <div class="cz-grid banners">${custom.list.filter(vis).filter((c) => c.kind === 'banner').map(cell).join('')}</div>
     <div class="section-title">Image de profil</div>
     <div class="cz-grid avatars">${avatars.map(cell).join('')}</div>
     ${badgeAv.length ? `<div class="section-title">Mes badges en image de profil</div>
@@ -1997,7 +1999,7 @@ function champHtml(list) {
 
 // Badges rangés par catégorie ; les badges pas encore disponibles tout en bas.
 const BADGE_FAMILIES = [
-  ['Spécial', 'Spécial'], ['Classement', 'Classement du mois'], ['Volume', 'Signalements'], ['Variété', 'Exploration'], ['Parrainage', 'Parrainage'],
+  ['Fondateur', 'Fondateur'], ['Spécial', 'Spécial'], ['Classement', 'Classement du mois'], ['Volume', 'Signalements'], ['Variété', 'Exploration'], ['Parrainage', 'Parrainage'],
   ['Moments', 'Moments'], ['Fiabilité', 'Fiabilité'],
 ];
 const BADGE_ICONS = {
@@ -2007,11 +2009,11 @@ const BADGE_ICONS = {
   coup_de_feu: '🛡️', regulier: '📅', regulier8: '📅', regulier12: '📅', fiable: '⚡', oeil_lynx: '🦉', podium1: '🥇', podium2: '🥈', podium3: '🥉',
 };
 // Illustrations des badges (icons/badges/*.webp, images ChatGPT d'Alexis) ; emoji en secours pour un badge sans image.
-const BADGE_ART = new Set(['v1', 'v10', 'v50', 'v100', 'v250', 'v500', 'drive10', 'explorer', 'explorer10', 'explorer15', 'explorer20', 'resto20', 'explorer30', 'tour_zone', 'tour_zone6', 'tour_zone10', 'testeur', 'ref1', 'ref10', 'ref30', 'coup_de_feu', 'regulier', 'regulier8', 'regulier12', 'fiable', 'oeil_lynx', 'podium1', 'podium2', 'podium3']);
+const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v500', 'drive10', 'explorer', 'explorer10', 'explorer15', 'explorer20', 'resto20', 'explorer30', 'tour_zone', 'tour_zone6', 'tour_zone10', 'testeur', 'ref1', 'ref10', 'ref30', 'coup_de_feu', 'regulier', 'regulier8', 'regulier12', 'fiable', 'oeil_lynx', 'podium1', 'podium2', 'podium3']);
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=280" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=281" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -3055,7 +3057,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=280" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.png?v=281" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>
