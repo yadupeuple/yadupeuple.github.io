@@ -3,6 +3,7 @@
 - 1 carrousel par jour, TikTok seulement (Instagram : Reels uniquement, 1 post par jour).
 - Format 1080×1440 (3:4), contenu dans x 150–930 / y 90–1250, rendu HD (×2 puis réduit).
 - Illustrations dessinées en SVG (outils/videos/carrousels_hd/kit.js), polices Anton + Inter, pas d'emoji du téléphone.
+- Pas de numéro de page (« 4/5 ») sur les images des carrousels (demande d'Alexis, 19/12/2026) ; kit.js nums() désactivé.
 - Longue description sur chaque post + 5 hashtags fixes dans un ordre différent.
 - Dernière image : une question qui se répond en un mot ou un numéro.
 - Après la J7 (21/12) : 2 vidéos par jour (midi et soir) + le carrousel.
