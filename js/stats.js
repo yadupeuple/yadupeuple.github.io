@@ -20,3 +20,14 @@
     img.src = u;
   } catch (e) { /* jamais bloquant */ }
 })();
+
+// Événements anonymes (étapes de l'inscription) : window.ydpEvent('compte-cree')
+window.ydpEvent = function (name) {
+  try {
+    var h = location.hostname;
+    if (h !== 'yadupeuple.fr' && h !== 'www.yadupeuple.fr') return;
+    if (new URLSearchParams(location.search).has('demo')) return;
+    var img = new Image();
+    img.src = 'https://yadupeuple.goatcounter.com/count?e=true&p=' + encodeURIComponent(name) + '&t=' + encodeURIComponent(name) + '&rnd=' + Math.random().toString(36).slice(2);
+  } catch (e) { /* jamais bloquant */ }
+};
