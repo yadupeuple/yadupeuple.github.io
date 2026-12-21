@@ -906,3 +906,12 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 .no-webgl p{margin:0;max-width:34ch}
 
 button.chip-go { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+
+/* v286 : invitation à créer un compte (fiche resto) + historique réservé + navigateurs intégrés */
+.join-card { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 12px 0; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, #CCFBF1, #99F6E4); color: var(--navy); }
+.join-card b { font-size: 16px; }
+.join-card span { font-size: 14px; line-height: 1.35; padding-right: 22px; }
+.join-card .btn { margin-top: 6px; }
+.join-x { position: absolute; top: 8px; right: 8px; background: none; border: 0; font-size: 15px; color: var(--navy); opacity: .6; padding: 6px; cursor: pointer; }
+.hist-lock { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border: 1px dashed #CBD5E1; border-radius: 12px; background: #F8FAFC; color: var(--navy); font: inherit; font-size: 13.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.inapp-note { margin: 8px 0 4px; padding: 12px 14px; border-radius: 14px; background: #FEF3C7; color: #78350F; font-size: 14px; line-height: 1.4; }
