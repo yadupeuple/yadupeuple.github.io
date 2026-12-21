@@ -3,6 +3,10 @@
 - 1 carrousel par jour, TikTok seulement (Instagram : Reels uniquement, 1 post par jour).
 - Format 1080×1440 (3:4), contenu dans x 150–930 / y 90–1250, rendu HD (×2 puis réduit).
 - Illustrations dessinées en SVG (outils/videos/carrousels_hd/kit.js), polices Anton + Inter, pas d'emoji du téléphone.
+- 6 images MAX par carrousel (Alexis, 21/12/2026). Modèle = « La pire heure » (`heures` : 1 900 vues, 90 % de non-abonnés, 3 images vues sur 6 en moyenne) : vraies données, titre affirmatif + promesse sur la 1re image « (et le piège du mardi) · Glisse → », chaque image annonce la suivante en bas (« Et KFC cache un piège → »), la meilleure info sur l'avant-dernière image (tableau « à enregistrer »), dernière image = question en un mot + « Écris TEST ».
+- Carrousels du 21/12 : `gen_2112.py` (fetes, enseignes, chrono, meilleurjour) ; rendu `python3 gen_2112.py && python3 check.py NOM && python3 render.py NOM`. `check.py` = contrôle automatique (zone sûre, centrage, chevauchements). Chiffres recalculables : `donnees/fetch.py` puis `donnees/calculs.py`.
+- Données : popular_times = semaine TYPE, 0-100 % du pic de chaque resto. Donc : dire QUAND une enseigne est chargée, jamais laquelle a le plus de monde ; rien de propre à une date (Noël…) ; salle et drive pas séparés. Temps au drive / en salle : études Intouch Insight 2026 (États-Unis, 4 min 04 / 4 min 03 de la commande au repas en main), source écrite sur les images.
+- Noms d'enseignes autorisés sur les carrousels de données (idée retenue par Alexis le 21/12), en texte seulement, jamais de logo.
 - Pas de numéro de page (« 4/5 ») sur les images des carrousels (demande d'Alexis, 19/12/2026) ; kit.js nums() désactivé.
 - Longue description sur chaque post + 5 hashtags fixes dans un ordre différent.
 - Dernière image : une question qui se répond en un mot ou un numéro.
