@@ -1,13 +1,14 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=289';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=290';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
-const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand));
+const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand))
+  .map((e) => ({ ...e, on_highway: /\bAire de\b/.test(e.name) }));
 // Démo envoyée aux futurs partenaires (?demo&resto) : le resto partenaire de démonstration ne porte pas le nom d'un vrai restaurant.
 if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=289';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=290';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -85,6 +86,10 @@ export function createDemoApi() {
       await wait();
       return DEMO_ESTABLISHMENTS.filter((x) => x.lat >= s && x.lat <= n && x.lng >= w && x.lng <= e)
         .map((x) => withStatus(x)).map((x) => ({ id: x.id, status_salle: x.status_salle, status_drive: x.status_drive }));
+    },
+    async highwayStatuses() {
+      await wait();
+      return DEMO_ESTABLISHMENTS.filter((x) => x.on_highway).map((x) => withStatus(x)).map((x) => ({ id: x.id, status_salle: x.status_salle, status_drive: x.status_drive }));
     },
     async nearby(lat, lng, radius = 5000, limit = 50) {
       await wait();

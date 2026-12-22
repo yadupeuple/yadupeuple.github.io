@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=289';
-import { createDemoApi } from './demo.js?v=289';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=290';
+import { createDemoApi } from './demo.js?v=290';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -125,12 +125,13 @@ function createSupabaseApi() {
     // (≈ 4 200 restos) : beaucoup plus rapide que page par page.
     async listEstablishments() {
       const page = (from) => sb.from('establishments')
-        .select('id,name,brand,city,address,lat,lng,has_dine_in,has_drive')
+        .select('id,name,brand,city,address,lat,lng,has_dine_in,has_drive,on_highway')
         .order('id').range(from, from + 999)
         .then(({ data, error }) => { if (error) throw new ApiError('Impossible de charger les restaurants.'); return data; });
       return pagesInParallel(page);
     },
     statusesInBox: (s, w, n, e) => rpc('get_statuses_in_box', { p_south: s, p_west: w, p_north: n, p_east: e }),
+    highwayStatuses: () => rpc('get_highway_statuses'),
     nearby: (lat, lng, radius = 5000, limit = 50) =>
       rpc('get_nearby_establishments', { p_lat: lat, p_lng: lng, p_radius_m: radius, p_limit: limit }),
     search: (q, lat = null, lng = null) =>

@@ -1,17 +1,17 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=289';
+import { api, DEMO } from './api.js?v=290';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=289';
+} from './config.js?v=290';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=289';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=289';
-import { BRAND_PATHS } from './brands.js?v=289';
+} from './levels.js?v=290';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=290';
+import { BRAND_PATHS } from './brands.js?v=290';
 
 // ---------------------------------------------------------------------------
 // État
@@ -186,13 +186,14 @@ const FILTER_LEVELS = [
 const filters = (() => {
   try {
     const f = JSON.parse(store.get('ydp_filters') || '{}');
-    return { brands: new Set(f.brands || []), levels: new Set((f.levels || []).filter((l) => l !== 'aucune')), drive: !!f.drive };
-  } catch { return { brands: new Set(), levels: new Set(), drive: false }; }
+    return { brands: new Set(f.brands || []), levels: new Set((f.levels || []).filter((l) => l !== 'aucune')), drive: !!f.drive, highway: !!f.highway };
+  } catch { return { brands: new Set(), levels: new Set(), drive: false, highway: false }; }
 })();
-const filtersActive = () => filters.brands.size > 0 || filters.levels.size > 0 || filters.drive;
+const filtersActive = () => filters.brands.size > 0 || filters.levels.size > 0 || filters.drive || filters.highway;
+const clearFilters = () => { filters.brands.clear(); filters.levels.clear(); filters.drive = filters.highway = false; };
 function saveFilters() {
-  store.set('ydp_filters', JSON.stringify({ brands: [...filters.brands], levels: [...filters.levels], drive: filters.drive }));
-  const n = filters.brands.size + filters.levels.size + (filters.drive ? 1 : 0);
+  store.set('ydp_filters', JSON.stringify({ brands: [...filters.brands], levels: [...filters.levels], drive: filters.drive, highway: filters.highway }));
+  const n = filters.brands.size + filters.levels.size + (filters.drive ? 1 : 0) + (filters.highway ? 1 : 0);
   const badge = $('#filter-badge');
   if (badge) { badge.hidden = !n; badge.textContent = n; }
   $('#btn-filter')?.classList.toggle('on', n > 0);
@@ -206,6 +207,7 @@ function levelKey(e) {
 function passesFilter(e) {
   if (filters.brands.size && !filters.brands.has(e.brand)) return false;
   if (filters.drive && !e.has_drive) return false;
+  if (filters.highway && !e.on_highway) return false;
   if (filters.levels.size && !filters.levels.has(levelKey(e))) return false;
   return true;
 }
@@ -226,9 +228,20 @@ function zonePicker() {
   setTimeout(() => { el.hidden = true; }, 12000);
 }
 
+// v290 : rien à l'écran avec ces filtres (ex. aires d'autoroute) → on dézoome jusqu'aux 3 restos les plus proches.
+function zoomToNearest() {
+  const b = map.getBounds(); const c = map.getCenter();
+  const found = [...state.establishments.values()].filter(passesFilter);
+  if (!found.length || found.some((e) => b.contains([e.lng, e.lat]))) return;
+  const box = new maplibregl.LngLatBounds(c, c);
+  found.map((e) => ({ e, d: distanceM(c.lat, c.lng, e.lat, e.lng) })).sort((x, y) => x.d - y.d).slice(0, 3)
+    .forEach(({ e }) => box.extend([e.lng, e.lat]));
+  map.fitBounds(box, { padding: { top: 90, bottom: 200, left: 40, right: 40 }, duration: 1200 });
+}
+
 function openFilters() {
   const brands = [...new Set([...BRANDS, ...[...state.establishments.values()].map((e) => e.brand).filter(Boolean)])];
-  const count = () => [...state.establishments.values()].filter(passesFilter).length;
+  const label = () => { const n = [...state.establishments.values()].filter(passesFilter).length; return `Voir ${n} resto${n > 1 ? 's' : ''}`; };
   const draw = () => {
     openSheet('filters', `
       <div class="sheet-head">
@@ -239,20 +252,20 @@ function openFilters() {
       <div class="fchips">${FILTER_LEVELS.map(([k, i]) => `<button type="button" class="fchip ${filters.levels.has(k) ? 'on' : ''}" data-level="${k}"><span class="dot" style="background:${i.color}"></span>${esc(i.label)}</button>`).join('')}</div>
       <div class="section-title">Enseignes</div>
       <div class="fchips">${brands.map((b) => `<button type="button" class="fchip ${filters.brands.has(b) ? 'on' : ''}" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}</div>
-      <div class="section-title">Service</div>
-      <div class="fchips"><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-drive="1"><span class="emo">🚗</span>Avec Drive</button></div>
+      <div class="section-title">Drive et autoroute</div>
+      <div class="fchips"><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-toggle="drive"><span class="emo">🚗</span>Avec Drive</button><button type="button" class="fchip ${filters.highway ? 'on' : ''}" data-toggle="highway"><span class="emo">🛣️</span>Aires d'autoroute</button></div>
       <div class="filter-actions ${filtersActive() ? '' : 'single'}">
         ${filtersActive() ? '<button type="button" class="btn btn-ghost" id="btn-freset">Effacer</button>' : ''}
-        <button type="button" class="btn btn-primary" id="btn-fok">Voir ${count()} resto${count() > 1 ? 's' : ''}</button>
+        <button type="button" class="btn btn-primary" id="btn-fok">${label()}</button>
       </div>`);
     const keep = $('#sheet-body').scrollTop;
     $('#btn-close').onclick = closeSheet;
-    $('#btn-fok').onclick = closeSheet;
-    if ($('#btn-freset')) $('#btn-freset').onclick = () => { filters.brands.clear(); filters.levels.clear(); filters.drive = false; apply(); };
+    $('#btn-fok').onclick = () => { closeSheet(); zoomToNearest(); };
+    if ($('#btn-freset')) $('#btn-freset').onclick = () => { clearFilters(); apply(); };
     document.querySelectorAll('#sheet-body .fchip').forEach((b) => b.onclick = () => {
       if (b.dataset.level) filters.levels.has(b.dataset.level) ? filters.levels.delete(b.dataset.level) : filters.levels.add(b.dataset.level);
       else if (b.dataset.brand) filters.brands.has(b.dataset.brand) ? filters.brands.delete(b.dataset.brand) : filters.brands.add(b.dataset.brand);
-      else filters.drive = !filters.drive;
+      else filters[b.dataset.toggle] = !filters[b.dataset.toggle];
       apply();
     });
     return keep;
@@ -261,6 +274,7 @@ function openFilters() {
     const y = $('#sheet-body').scrollTop;
     saveFilters(); renderMarkers(); renderCards(); draw();
     $('#sheet-body').scrollTop = y;
+    if (filters.highway) loadHighway().then(() => { if (state.sheetView === 'filters') $('#btn-fok').textContent = label(); });
   };
   draw();
 }
@@ -481,8 +495,9 @@ function glideMe(p) {
 // ---------------------------------------------------------------------------
 // Liste des restos gardée sur le téléphone (24 h) : à l'ouverture suivante la carte s'affiche tout de suite,
 // puis la liste est remise à jour en arrière-plan.
-const EST_CACHE = 'ydp_est_cache_v2';
-const EST_FIELDS = ['id', 'name', 'brand', 'city', 'address', 'lat', 'lng', 'has_dine_in', 'has_drive'];
+const EST_CACHE = 'ydp_est_cache_v3';
+store.set('ydp_est_cache_v2', null); // ancienne liste (sans les aires d'autoroute) : place libérée
+const EST_FIELDS = ['id', 'name', 'brand', 'city', 'address', 'lat', 'lng', 'has_dine_in', 'has_drive', 'on_highway'];
 function cachedEstablishments() {
   if (DEMO) return false;
   try {
@@ -526,6 +541,24 @@ function boxCovered(x) {
 }
 let statusTimer;
 
+function applyStatuses(rows) {
+  for (const row of rows) {
+    const e = state.establishments.get(row.id);
+    if (e) { e.status_salle = row.status_salle; e.status_drive = row.status_drive; }
+  }
+  if (mapMoving) pendingPaint = true; // on repeindra une fois la carte posée
+  else { renderMarkers(); renderCards(); }
+  if (state.sheetView === 'detail' && state.selectedId) renderDetail(state.selectedId);
+}
+// v290 : filtre « Aires d'autoroute » → statuts de toutes les aires de France, à n'importe quel zoom.
+let highwayAt = 0;
+async function loadHighway(force) {
+  if (!force && Date.now() - highwayAt < REFRESH_MS) return;
+  highwayAt = Date.now();
+  const rows = await api.highwayStatuses().catch(() => null);
+  if (rows) applyStatuses(rows); else highwayAt = 0;
+}
+
 const inflight = new Set();
 async function loadBox(x) {
   const key = [x.s, x.w, x.n, x.e].map((v) => v.toFixed(2)).join(',');
@@ -534,15 +567,9 @@ async function loadBox(x) {
   try {
     const rows = await api.statusesInBox(x.s, x.w, x.n, x.e).catch(() => null);
     if (!rows) return;
-    for (const row of rows) {
-      const e = state.establishments.get(row.id);
-      if (e) { e.status_salle = row.status_salle; e.status_drive = row.status_drive; }
-    }
     loadedBoxes.push({ ...x, t: Date.now() });
     while (loadedBoxes.length > 12) loadedBoxes.shift();
-    if (mapMoving) pendingPaint = true; // on repeindra une fois la carte posée
-    else { renderMarkers(); renderCards(); }
-    if (state.sheetView === 'detail' && state.selectedId) renderDetail(state.selectedId);
+    applyStatuses(rows);
   } finally {
     inflight.delete(key);
   }
@@ -554,6 +581,7 @@ async function refreshStatuses(force = false) {
   const x = viewBox();
   const sel = state.selectedId && state.establishments.get(state.selectedId);
   const jobs = [loadPartners()];
+  if (filters.highway) jobs.push(loadHighway(force));
   if (x && (force || !boxCovered(x))) jobs.push(loadBox(x));
   else if (!x && sel) jobs.push(loadBox(aroundBox(sel.lat, sel.lng)));
   await Promise.all(jobs);
@@ -593,7 +621,7 @@ function renderCards() {
       ? '<div class="cards-empty">Aucun restaurant ne correspond à tes filtres ici. <button type="button" class="link-btn" id="btn-funset">Retirer les filtres</button></div>'
       : '<div class="cards-empty">Aucun restaurant dans cette zone. Dézoome ou déplace la carte.</div>';
     const un = $('#btn-funset');
-    if (un) un.onclick = () => { filters.brands.clear(); filters.levels.clear(); filters.drive = false; saveFilters(); renderMarkers(); renderCards(); };
+    if (un) un.onclick = () => { clearFilters(); saveFilters(); renderMarkers(); renderCards(); };
     setFocus(null);
     return;
   }
@@ -1803,9 +1831,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=289`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=290`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=289`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=290`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1865,7 +1893,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=289" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=290" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1939,8 +1967,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=289" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=289) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=290" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=290) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -1949,7 +1977,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=289" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=290" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -1962,7 +1990,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=289" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=290" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2057,7 +2085,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=289" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=290" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -3135,7 +3163,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=289" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.png?v=290" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>
