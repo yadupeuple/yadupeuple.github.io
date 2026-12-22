@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0B1F3A">
   <link rel="icon" href="icons/fav-64.png" type="image/png">
   <meta property="og:title" content="Bienvenue dans l'équipe des testeurs 🧪">
-  <meta property="og:description" content="Y'a du peuple ? : l'affluence des fast-foods en direct, salle et drive. Ta mission pendant 3 semaines, en 2 minutes de lecture.">
+  <meta property="og:description" content="Y'a du peuple ? : l'affluence des fast-foods en direct, salle et drive. Gratuit, rien à télécharger.">
   <meta property="og:image" content="https://yadupeuple.fr/icons/og.png">
   <meta property="og:url" content="https://yadupeuple.fr/testeur.html">
   <style>
@@ -46,28 +46,45 @@
     footer { text-align: center; margin: 22px 16px 0; font-size: 13px; color: var(--muted); }
     footer a { color: var(--teal-d); }
     b { color: var(--ink); }
+    .alt { text-align: center; margin: 12px 16px 4px; font-size: 15px; }
+    .alt a { color: #0F766E; font-weight: 700; display: inline-block; padding: 8px; }
+    .line { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; color: #26354F; }
+    summary { font-weight: 800; font-size: 16px; cursor: pointer; padding: 4px 0; }
   </style>
 </head>
 <body>
 <main>
   <section class="hero">
     <img src="icons/logo-boot.png" alt="Y'a du peuple ?">
-    <span class="tagline">🧪 ÉQUIPE DES TESTEURS</span>
-    <h1>Merci de tester l'appli avec moi !</h1>
+    <h1>Aide-moi à tester l'appli</h1>
     <p>Elle montre s'il y a du monde au fast-food, en salle et au drive, avant d'y aller.</p>
-    <div class="facts"><span>⏱️ 3 semaines</span><span>📍 Toute la France</span><span>🍔 2 s par signalement</span></div>
   </section>
 
-  <a class="cta" href="./?inscription">Je deviens testeur<small>Compte gratuit en 10 secondes, sans store</small></a>
+  <a class="cta" data-ev="testeur-clic-haut" href="./?inscription">Je deviens testeur<small>Gratuit, rien à télécharger</small></a>
+  <p class="alt"><a data-ev="testeur-clic-carte" href="./">Voir la carte d'abord, sans compte</a></p>
 
   <section class="card">
-    <div class="step"><span class="num">1</span><h2>Crée ton compte</h2></div>
-    <p>Touche <b>Je deviens testeur</b> juste au-dessus : le plus rapide, c'est <b>Continuer avec Google</b> (un seul geste). Sinon, choisis un <b>pseudo</b>, ton e-mail et un mot de passe.</p>
+    <h2>Comment ça se passe</h2>
+    <div class="line"><span class="num">1</span><div><b>Tu crées ton compte</b><br>Un pseudo, un e-mail, un mot de passe.</div></div>
+    <div class="line"><span class="num">2</span><div><b>Tu vas au fast-food comme d'habitude</b><br>Sur place, ouvre l'appli et touche le resto.</div></div>
+    <div class="line"><span class="num">3</span><div><b>Tu dis s'il y a du monde</b><br>Un signalement prend 2 secondes. Un par semaine, c'est déjà super.</div></div>
   </section>
 
   <section class="card">
-    <div class="step"><span class="num">2</span><h2>Mets-la sur ton écran d'accueil</h2></div>
-    <p>Une icône comme une vraie appli : tu la retrouves en un clic quand tu arrives au fast-food.</p>
+    <h2>Ce que tu y gagnes</h2>
+    <div class="reward">
+      <img src="icons/badges/testeur.webp" alt="Badge Testeur fondateur">
+      <div><b>Badge «&nbsp;Testeur <span style="white-space:nowrap">fondateur&nbsp;»</span></b><br><span class="muted">Gagné dès ton premier signalement, gardé à vie et réservé aux testeurs. Il apparaîtra sur ton profil le jour du lancement officiel.</span></div>
+    </div>
+    <p class="muted">Pendant le test, tu gagnes déjà des points et des badges, mais ils repartent à zéro au lancement, sauf le badge Testeur fondateur et tout ce que tu gagnes en parrainant (points et badges de parrainage), gardés.</p>
+    <h3 style="margin:18px 0 8px">🎁 Et après le lancement</h3>
+    <p>Des <b>récompenses</b> arrivent pour ceux qui signalent : cadeaux, lots avec des restos partenaires… On vous en dira plus très bientôt 🤫</p>
+    <p class="muted">Gratuit, sans achat. Les testeurs partent avec une longueur d'avance : ils connaissent déjà l'appli le jour J 😉</p>
+  </section>
+
+  <details class="card">
+    <summary>Mettre l'appli sur l'écran d'accueil (facultatif)</summary>
+    <p>Pratique pour la retrouver vite, mais tu peux le faire plus tard.</p>
     <div class="tabs" role="tablist">
       <button type="button" data-os="android" class="on">Android</button>
       <button type="button" data-os="ios">iPhone</button>
@@ -82,55 +99,17 @@
       <li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li>
       <li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
     </ol>
-    <div class="hint">📍 Autorise la <b>localisation</b> quand l'appli la demande : c'est elle qui vérifie que tu es bien sur place.</div>
-  </section>
+  </details>
 
-  <section class="card">
-    <div class="step"><span class="num">3</span><h2>Ta mission : signaler sur place</h2></div>
-    <p>Quand tu es dans un fast-food (ou dans la file du drive), à moins de 100 m :</p>
-    <ol>
-      <li>Touche la pastille du resto sur la carte.</li>
-      <li>Touche <b>J'y suis : je signale l'affluence</b>.</li>
-      <li>Choisis ce que tu vois. C'est fini, 2 secondes !</li>
-    </ol>
-    <div class="levels">
-      <div><i style="background:#22C55E"></i>Calme</div>
-      <div><i style="background:#EAB308"></i>Un peu de monde</div>
-      <div><i style="background:#F97316"></i>Animé</div>
-      <div><i style="background:#EF4444"></i>Y'a du peuple !</div>
-    </div>
-    <p class="muted">Au drive, tu indiques simplement le nombre de voitures dans la file. Signale ce que tu vois vraiment : c'est ce qui rend la carte fiable pour tout le monde.</p>
-    <div class="hint">🗓️ L'idéal : <b>au moins 1 signalement par semaine</b>. 4 semaines d'affilée = le badge <b>Régulier</b>.</div>
-  </section>
+  <details class="card">
+    <summary>Questions fréquentes</summary>
+    <p><b>Pourquoi la localisation ?</b> Pour vérifier que tu es bien sur place (moins de 100 m du resto) quand tu signales.</p>
+    <p><b>Ça dure combien de temps ?</b> 3 semaines, partout en France.</p>
+    <p><b>Un bug, une idée ?</b> Dans l'appli : ton compte en haut à droite, puis Réglages › Donner mon avis.</p>
+    <p><b>Je peux inviter des amis ?</b> Oui, chaque ami qui fait son premier signalement te rapporte des points.</p>
+  </details>
 
-  <section class="card">
-    <div class="step"><span class="num">4</span><h2>Dis-moi ce qui cloche</h2></div>
-    <p>Un bug, une idée, un truc pas clair ? C'est le plus précieux pour moi.</p>
-    <p>Dans l'appli : touche ton <b>compte</b> en haut à droite, puis <b>⚙️ Réglages</b> › <b>Donner mon avis</b>.</p>
-  </section>
-
-  <section class="card">
-    <div class="step"><span class="num">5</span><h2>En bonus</h2></div>
-    <ul>
-      <li>⭐ Mets tes fast-foods préférés en <b>favori</b> (l'étoile sur la fiche du resto).</li>
-      <li>🔔 Active les <b>alertes</b> dans <b>⚙️ Réglages</b> : l'appli te prévient quand un de tes favoris est calme. Sur iPhone, il faut d'abord l'avoir mise sur l'écran d'accueil.</li>
-      <li>🤝 Invite tes amis : chaque ami qui fait son premier signalement te rapporte des points.</li>
-    </ul>
-  </section>
-
-  <section class="card">
-    <h2>🏆 Tes récompenses</h2>
-    <div class="reward">
-      <img src="icons/badges/testeur.webp" alt="Badge Testeur fondateur">
-      <div><b>Badge «&nbsp;Testeur <span style="white-space:nowrap">fondateur&nbsp;»</span></b><br><span class="muted">Gagné dès ton premier signalement, gardé à vie et réservé aux testeurs. Il apparaîtra sur ton profil le jour du lancement officiel.</span></div>
-    </div>
-    <p class="muted">Pendant le test, tu gagnes déjà des points et des badges, mais ils repartent à zéro au lancement, sauf le badge Testeur fondateur et tout ce que tu gagnes en parrainant (points et badges de parrainage), gardés.</p>
-    <h3 style="margin:18px 0 8px">🎁 Et après le lancement</h3>
-    <p>Des <b>récompenses</b> arrivent pour ceux qui signalent : cadeaux, lots avec des restos partenaires… On vous en dira plus très bientôt 🤫</p>
-    <p class="muted">Gratuit, sans achat. Les testeurs partent avec une longueur d'avance : ils connaissent déjà l'appli le jour J 😉</p>
-  </section>
-
-  <a class="cta" href="./?inscription">C'est parti, je deviens testeur</a>
+  <a class="cta" data-ev="testeur-clic-bas" href="./?inscription">Je deviens testeur</a>
 
   <footer>
     Une question ? <a href="mailto:contact.yadupeuple@gmail.com">contact.yadupeuple@gmail.com</a><br>
@@ -147,8 +126,10 @@
     }
     document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.os); }; });
     show(ios ? 'ios' : 'android');
+    // Mesure anonyme : combien de visiteurs touchent chaque bouton
+    document.querySelectorAll('[data-ev]').forEach(function (l) { l.addEventListener('click', function () { if (window.ydpEvent) window.ydpEvent(l.dataset.ev); }); });
   })();
 </script>
-<script src="js/stats.js?v=274" defer></script>
+<script src="js/stats.js?v=290" defer></script>
 </body>
 </html>
