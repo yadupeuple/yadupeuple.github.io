@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=292';
+import { api, DEMO } from './api.js?v=293';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=292';
+} from './config.js?v=293';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=292';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=292';
-import { BRAND_PATHS } from './brands.js?v=292';
-import { suggestEmail } from './email-check.js?v=292';
+} from './levels.js?v=293';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=293';
+import { BRAND_PATHS } from './brands.js?v=293';
+import { suggestEmail } from './email-check.js?v=293';
 
 // ---------------------------------------------------------------------------
 // État
@@ -893,7 +893,7 @@ function openWrongInfo(id) {
 // ---------------------------------------------------------------------------
 let installEvent = null;
 window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installEvent = ev; });
-window.addEventListener('appinstalled', () => { installEvent = null; toast("Appli installée ✅ Retrouve-la sur ton écran d'accueil."); });
+window.addEventListener('appinstalled', () => { installEvent = null; toast("Raccourci ajouté ✅ Retrouve-le sur ton écran d'accueil."); });
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function canInstall() { return !isStandalone() && (!!installEvent || isIos() || /Android/.test(navigator.userAgent)); }
@@ -906,10 +906,10 @@ async function installApp() {
   }
   const steps = isIos()
     ? ['Ouvre cette page dans <b>Safari</b>.', 'Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).', 'Choisis <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.']
-    : ['Touche les <b>3 points</b> en haut à droite du navigateur.', 'Choisis <b>Ajouter à l\'écran d\'accueil</b> (ou <b>Installer l\'application</b>).', 'Valide avec <b>Installer</b>.'];
+    : ['Touche les <b>3 points</b> en haut à droite du navigateur.', 'Choisis <b>Ajouter à l\'écran d\'accueil</b> (ou <b>Installer l\'application</b>).', 'Valide. Ton téléphone peut parler d\'installation, mais ça crée juste l\'icône.'];
   openSheet('install', `
     <div class="sheet-head">
-      <div class="grow"><h2>L'appli sur ton écran d'accueil</h2><div class="sub">Une icône comme une vraie appli, sans passer par un store.</div></div>
+      <div class="grow"><h2>Ajouter un raccourci</h2><div class="sub">Juste une icône sur ton écran d'accueil, rien à télécharger dans un store.</div></div>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
     <ol class="gps-steps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>`);
@@ -1427,7 +1427,7 @@ function showReportResult(id, res) {
       <p>${res.reduced ? 'Déjà 3 restos aujourd\'hui : les suivants rapportent 1 point. Reviens demain pour le plein de points !' : res.capped ? 'Tu es là depuis un moment : ton info compte toujours, mais plus de points ici aujourd\'hui.' : res.window_pos > 2 ? 'Merci pour la mise à jour, ton info reste fraîche pour les prochains clients.' : 'Ton info aide les prochains clients à éviter la foule.'}</p>
     </div>
     <button class="btn btn-primary" id="btn-result-share">${ICON.share}Inviter un ami</button>
-    ${canInstall() ? `<button class="btn btn-ghost" id="btn-result-install" style="margin-top:8px">📲 Mettre l'appli sur mon écran d'accueil</button>` : ''}
+    ${canInstall() ? `<button class="btn btn-ghost" id="btn-result-install" style="margin-top:8px">📲 Ajouter un raccourci sur mon téléphone</button>` : ''}
     <button class="btn btn-dark" id="btn-done" style="margin-top:8px">Voir la fiche</button>
   `;
   openSheet('result', html);
@@ -1851,9 +1851,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=292`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=293`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=292`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=293`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1913,7 +1913,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=292" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=293" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1987,8 +1987,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=292" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=292) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=293" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=293) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -1997,7 +1997,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=292" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=293" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2010,7 +2010,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=292" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=293" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2105,7 +2105,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=292" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=293" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2296,8 +2296,8 @@ function settingsHtml(resto = null) {
     </div>
 
     ${canInstall() ? `<div class="set-card">
-      <div class="set-block"><span class="set-big">📲</span><div class="grow"><div class="t">L'appli sur ton écran d'accueil</div><div class="s">Ouvre Y'a du peuple ? en un clic, comme une vraie appli.</div></div></div>
-      <button type="button" class="btn btn-primary" id="btn-install">Installer l'appli</button>
+      <div class="set-block"><span class="set-big">📲</span><div class="grow"><div class="t">Raccourci sur ton téléphone</div><div class="s">Une icône sur ton écran d'accueil pour ouvrir la carte en un clic.</div></div></div>
+      <button type="button" class="btn btn-primary" id="btn-install">Ajouter le raccourci</button>
     </div>` : ''}
     ${pushCardHtml()}
     <div class="set-card">
@@ -2856,7 +2856,7 @@ function pushCardHtml() {
   if (!state.user) return '';
   if (!pushSupported()) {
     return isIos() && !isStandalone()
-      ? `<div class="set-card"><div class="set-block"><span class="set-big">🔔</span><div class="grow"><div class="t">Alertes sur tes favoris</div><div class="s">Pour les recevoir sur iPhone, installe d'abord l'appli sur ton écran d'accueil.</div></div></div></div>`
+      ? `<div class="set-card"><div class="set-block"><span class="set-big">🔔</span><div class="grow"><div class="t">Alertes sur tes favoris</div><div class="s">Pour les recevoir sur iPhone, ajoute d'abord le raccourci sur ton écran d'accueil.</div></div></div></div>`
       : '';
   }
   return `<div class="set-card" id="push-card">
@@ -3183,7 +3183,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=292" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.png?v=293" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>
