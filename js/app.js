@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=293';
+import { api, DEMO } from './api.js?v=294';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=293';
+} from './config.js?v=294';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=293';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=293';
-import { BRAND_PATHS } from './brands.js?v=293';
-import { suggestEmail } from './email-check.js?v=293';
+} from './levels.js?v=294';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=294';
+import { BRAND_PATHS } from './brands.js?v=294';
+import { suggestEmail } from './email-check.js?v=294';
 
 // ---------------------------------------------------------------------------
 // État
@@ -96,7 +96,7 @@ if (!webglOk()) {
   document.documentElement.classList.remove('booting');
   const box = document.createElement('div');
   box.className = 'no-webgl';
-  box.innerHTML = '<img src="icons/logo-boot.png" alt="Y\'a du peuple ?"><p><b>La carte ne peut pas s\'afficher sur cet appareil.</b></p><p>L\'accélération graphique du navigateur est désactivée. Essaie avec Chrome ou Safari à jour, ou active l\'accélération matérielle dans les réglages du navigateur.</p>';
+  box.innerHTML = '<img src="icons/logo-boot.webp" alt="Y\'a du peuple ?"><p><b>La carte ne peut pas s\'afficher sur cet appareil.</b></p><p>L\'accélération graphique du navigateur est désactivée. Essaie avec Chrome ou Safari à jour, ou active l\'accélération matérielle dans les réglages du navigateur.</p>';
   document.body.appendChild(box);
   throw new Error('WebGL context indisponible');
 }
@@ -770,6 +770,7 @@ function closeSheet() {
     state.markers.get(state.selectedId)?.el.classList.remove('selected');
     state.selectedId = null;
   }
+  if (state.user && introDone && !store.get('ydp_tuto')) setTimeout(maybeShowTuto, 350);
 }
 $('#backdrop').addEventListener('click', closeSheet);
 
@@ -893,10 +894,10 @@ function openWrongInfo(id) {
 // ---------------------------------------------------------------------------
 let installEvent = null;
 window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installEvent = ev; });
-window.addEventListener('appinstalled', () => { installEvent = null; toast("Raccourci ajouté ✅ Retrouve-le sur ton écran d'accueil."); });
+window.addEventListener('appinstalled', () => { installEvent = null; track('raccourci-ajoute'); toast("Raccourci ajouté ✅ Retrouve-le sur ton écran d'accueil."); });
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function canInstall() { return !isStandalone() && (!!installEvent || isIos() || /Android/.test(navigator.userAgent)); }
+function canInstall() { return !isStandalone() && !inAppName() && (!!installEvent || isIos() || /Android/.test(navigator.userAgent)); }
 async function installApp() {
   if (installEvent) {
     const ev = installEvent; installEvent = null;
@@ -1206,9 +1207,11 @@ function renderDetail(id) {
       ? `<button type="button" class="hint hint-go" id="btn-calmer"><span class="hint-grid"><span>💡</span><span>${esc(calmer.label)}</span>${calmer.distance_m != null ? `<span>📍</span><small>à ${calmer.distance_m < 1000 ? calmer.distance_m + ' m' : (calmer.distance_m / 1000).toFixed(1).replace('.', ',') + ' km'}</small>` : ''}</span><span class="hint-arrow">›</span></button>`
       : `<div class="hint">💡 ${esc(calmer.label)}</div>`) : ''}
     ${curveHtml(e, profile, curveLoading)}
-    ${isClosedNow(e)
-      ? `<button class="btn btn-primary btn-closed" id="btn-report" disabled>Fermé : signalement impossible</button>`
-      : `<button class="btn btn-primary" id="btn-report">J'y suis : je signale l'affluence</button>`}
+    <div class="report-bar">${isClosedNow(e)
+      ? (driveMaybeOpen(e)
+        ? `<button class="btn btn-primary" id="btn-report">Drive encore ouvert ? Je le signale</button>`
+        : `<button class="btn btn-primary btn-closed" id="btn-report" disabled>Fermé : signalement impossible</button>`)
+      : `<button class="btn btn-primary" id="btn-report">J'y suis : je signale l'affluence</button>`}</div>
     <button type="button" class="wrong-info-link" id="btn-wrong-info">Une info est fausse sur ce resto ?</button>
   `;
   openSheet('detail', html);
@@ -1296,20 +1299,33 @@ async function toggleFav(id) {
 // ---------------------------------------------------------------------------
 // Signalement
 // ---------------------------------------------------------------------------
+// v294 : on garde la meilleure position reçue pendant quelques secondes. Avant, la toute première était envoyée,
+// souvent trop imprécise (refusée par la base au-delà de 80 m) alors que la bonne arrivait 2 ou 3 secondes après.
+const GPS_GOOD = 50, GPS_MAX = 80;
 function getPreciseLocation() {
   const t = testPosition();
   if (t) return Promise.resolve(t);
+  const g = state.gps;
+  if (g?.t && Date.now() - g.t < 5000 && g.accuracy <= GPS_GOOD) return Promise.resolve({ lat: g.lat, lng: g.lng, accuracy: g.accuracy });
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) { reject(new Error("Ton navigateur ne donne pas accès au GPS.")); return; }
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      (err) => {
-        if (err.code === 1) reject(new Error('Autorise la localisation pour signaler (réglages du navigateur).'));
-        else if (err.code === 3) reject(new Error('Le GPS met trop de temps à répondre. Réessaie dehors ou près d\'une fenêtre.'));
-        else reject(new Error('Position GPS indisponible. Active la localisation précise puis réessaie.'));
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    );
+    let best = null, id = null, over = false;
+    const end = (fn, v) => {
+      if (over) return;
+      over = true; clearTimeout(soft); clearTimeout(hard);
+      if (id !== null) navigator.geolocation.clearWatch(id);
+      fn(v);
+    };
+    const soft = setTimeout(() => { if (best && best.accuracy <= GPS_MAX) end(resolve, best); }, 5000);
+    const hard = setTimeout(() => (best ? end(resolve, best) : end(reject, new Error('Le GPS met trop de temps à répondre. Réessaie dehors ou près d\'une fenêtre.'))), 13000);
+    id = navigator.geolocation.watchPosition((p) => {
+      const q = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+      if (!best || q.accuracy <= best.accuracy) best = q;
+      if (q.accuracy <= GPS_GOOD) end(resolve, best);
+    }, (err) => {
+      if (err.code === 1) end(reject, new Error('Autorise la localisation pour signaler (réglages du navigateur).'));
+      else if (err.code === 2 && !best) end(reject, new Error('Position GPS indisponible. Active la localisation précise puis réessaie.'));
+    }, { enableHighAccuracy: true, timeout: 13000, maximumAge: 0 });
   });
 }
 
@@ -1321,26 +1337,63 @@ function isClosedNow(e) {
   return openState(state.hours?.[e.id])?.open === false;
 }
 
+// v294 : le drive ferme souvent plus tard que la salle, et nos horaires sont ceux de la salle. Jusqu'à 6 h après la
+// fermeture, une personne sur place peut donc signaler le drive (la base applique la même règle : fonction drive_late,
+// réglage drive_late_hours).
+const DRIVE_LATE_MIN = 6 * 60;
+const driveMaybeOpen = (e) => !!e.has_drive && openState(state.hours?.[e.id])?.open === false && openState(state.hours?.[e.id], DRIVE_LATE_MIN)?.open === true;
+
+// Distance au resto, seulement si on est sûr que la personne n'est pas sur place (sinon null).
+function farFrom(e) {
+  const p = myPosition();
+  if (!p || (p.accuracy && p.accuracy > 300)) return null;
+  const d = distanceM(p.lat, p.lng, e.lat, e.lng);
+  return d - (p.accuracy || 0) > 150 ? d : null;
+}
+
+function reportErrorText(res) {
+  const acc = Number(res?.accuracy_m);
+  if (res?.error === 'too_far' && res.distance_m != null) return `Tu es à ${fmtDistance(res.distance_m)} du resto : il faut être à moins de ${res.limit_m || 100} m pour signaler.`;
+  if (res?.error === 'location_inaccurate' && acc > 500) {
+    return `Ton téléphone ne donne qu'une position approximative (à ${fmtDistance(acc)} près). Active « Position exacte » : ${isIos()
+      ? 'Réglages › Confidentialité et sécurité › Service de localisation › Safari.'
+      : 'Paramètres › Localisation › Autorisations des applis › Chrome.'}`;
+  }
+  if (res?.error === 'location_inaccurate') return `Le GPS est encore trop imprécis${acc ? ` (à ${Math.round(acc)} m près)` : ''}. Approche-toi d'une fenêtre ou sors un instant, puis réessaie.`;
+  if (res?.error === 'location_unavailable' || res?.error === 'location_invalid') return 'Position introuvable. Active la localisation précise, puis réessaie.';
+  if (res?.error === 'implausible_travel') return 'Signalement refusé : tu étais trop loin d\'ici à ton dernier signalement.';
+  if (res?.error === 'not_authenticated' || res?.error === 'profile_missing') return 'Reconnecte-toi pour envoyer ton signalement.';
+  return res?.message || 'Signalement impossible pour le moment.';
+}
+
+let reportTick = null; // appelé à chaque nouvelle position tant que le formulaire est ouvert
 function openReport(id, presetService) {
   const e = state.establishments.get(id);
   if (!e) return;
-  if (isClosedNow(e)) { toast('Ce restaurant est fermé en ce moment : signalement impossible.'); return; }
+  const late = driveMaybeOpen(e);
+  if (isClosedNow(e) && !late) { toast('Ce restaurant est fermé en ce moment : signalement impossible.'); return; }
   if (!state.user) { openAccount('Crée un compte (gratuit) pour signaler et gagner des points.', () => openReport(id, presetService)); return; }
-  const services = [e.has_dine_in && 'salle', e.has_drive && 'drive'].filter(Boolean);
-  const form = { service: presetService || services[0], level: null, wait: null };
+  const services = late ? ['drive'] : [e.has_dine_in && 'salle', e.has_drive && 'drive'].filter(Boolean);
+  const form = { service: services.includes(presetService) ? presetService : services[0], level: null, wait: null, far: false, busy: false };
+  if (!testPosition()) watchGps(); // le GPS chauffe pendant qu'on choisit le niveau
+  track('signaler-ouvert');
 
   const render = (error = '') => {
+    const far = farFrom(e);
+    form.far = far !== null;
+    form.busy = false;
     const html = `
       <div class="sheet-head">
         <button class="round-btn" id="btn-back" aria-label="Retour">${ICON.back}</button>
         <div class="grow"><h2>Signaler</h2><div class="sub">${esc(e.name)}</div></div>
       </div>
       ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
+      ${form.far && !error ? `<div class="hint far-hint">📍 Tu es à <b>${fmtDistance(far)}</b> de ce resto. Regarde comme c'est simple : tu pourras l'envoyer une fois sur place.</div>` : ''}
       ${services.length > 1 ? `
         <div class="seg" role="tablist">
           ${services.map((s) => `<button data-service="${s}" class="${form.service === s ? 'on' : ''}">${s === 'salle' ? '<span class="emo emo-flat">🍔</span>En salle' : '<span class="emo">🚗</span>Au drive'}</button>`).join('')}
         </div>` : ''}
-      <div class="label">${form.service === 'drive' ? 'Comment ça bouge au Drive ?' : 'Combien de monde en salle ?'}</div>
+      <div class="label">${form.service === 'drive' ? 'Comment ça bouge au drive ?' : 'Combien de monde en salle ?'}</div>
       <div class="levels">
         ${LEVELS.map((l) => `<button class="level-btn ${form.level === l ? 'on' : ''}" data-level="${l}" style="background:${LEVEL_INFO[l].soft}"><span class="dot" style="background:${LEVEL_INFO[l].color}"></span>${esc(LEVEL_INFO[l].label)}</button>`).join('')}
       </div>
@@ -1353,7 +1406,10 @@ function openReport(id, presetService) {
         <div class="cars">
           ${Object.entries(WAIT_INFO).map(([k, v]) => `<button data-wait="${k}" class="${form.wait === k ? 'on' : ''}">${v.short}<small>voitures</small></button>`).join('')}
         </div>` : ''}
-      <button class="btn btn-primary" id="btn-send" ${form.level ? '' : 'disabled'}>Envoyer mon signalement</button>
+      ${form.far
+        ? `<button class="btn btn-primary" id="btn-send" disabled>À envoyer sur place</button>
+           ${state.favorites.has(id) ? '' : '<button class="btn btn-ghost" id="btn-far-fav" style="margin-top:8px">⭐ Garder ce resto en favori</button>'}`
+        : `<button class="btn btn-primary" id="btn-send" ${form.level ? '' : 'disabled'}>Envoyer mon signalement</button>`}
       <p class="muted" style="text-align:center;margin-top:10px">Il faut être à moins de 100 m du restaurant.${testPosition() ? ' <b>Position de test active.</b>' : ''}</p>
     `;
     openSheet('report', html);
@@ -1363,16 +1419,23 @@ function openReport(id, presetService) {
     const lx = $('#sheet-body .lexique'); if (lx) lx.ontoggle = () => { form.lexOpen = lx.open; };
     $('#sheet-body').querySelectorAll('[data-wait]').forEach((b) => b.onclick = () => { form.wait = form.wait === b.dataset.wait ? null : b.dataset.wait; render(); });
     $('#btn-send').onclick = send;
+    const ff = $('#btn-far-fav'); if (ff) ff.onclick = async () => { ff.disabled = true; await toggleFav(id); if (state.sheetView === 'report') render(); };
+  };
+  // La personne arrive sur place (ou s'éloigne) pendant que le formulaire est ouvert : le bouton suit.
+  reportTick = () => {
+    if (state.sheetView !== 'report') { reportTick = null; return; }
+    if (!form.busy && (farFrom(e) !== null) !== form.far) render();
   };
 
   const send = async () => {
     const btn = $('#btn-send');
+    form.busy = true;
     btn.disabled = true;
     btn.textContent = 'Localisation en cours…';
     let pos;
     try {
       pos = await getPreciseLocation();
-    } catch (err) { if (/Autorise la localisation/.test(err.message)) { gpsHelp('denied'); return; } render(err.message); return; }
+    } catch (err) { if (/Autorise la localisation/.test(err.message)) { track('signalement-refuse-position'); gpsHelp('denied'); return; } track('signalement-refuse-gps'); render(err.message); return; }
     btn.textContent = 'Envoi…';
     const slow = setTimeout(() => { btn.textContent = 'Réseau lent, ça arrive…'; }, 5000);
     let res;
@@ -1381,13 +1444,12 @@ function openReport(id, presetService) {
     } catch (err) { clearTimeout(slow); render(err.message); return; }
     clearTimeout(slow);
     if (!res?.ok) {
-      let msg = res?.message || 'Signalement impossible pour le moment.';
-      if (res?.error === 'too_far' && res.distance_m != null) msg += ` (tu es à ${fmtDistance(res.distance_m)}, limite ${res.limit_m} m)`;
-      if (res?.error === 'location_inaccurate' && res.accuracy_m != null) msg += ` (précision ${res.accuracy_m} m, max ${res.max_accuracy_m} m)`;
-      render(msg);
+      track(`signalement-refuse-${res?.error || 'autre'}`);
+      render(reportErrorText(res));
       return;
     }
-    showReportResult(id, res);
+    track('signalement-envoye');
+    showReportResult(id, res, form.service);
   };
 
   render();
@@ -1417,7 +1479,12 @@ const BADGE_NAMES = {
   ref30: 'Légende du bouche-à-oreille', coup_de_feu: 'Sentinelle', regulier: 'Régulier', regulier8: 'Fidèle', regulier12: 'Inarrêtable', fiable: 'Fiable', oeil_lynx: 'Œil de lynx',
 };
 
-function showReportResult(id, res) {
+function showReportResult(id, res, service) {
+  // v294 : « Et au drive ? » dans la foulée (la base donne 5 points au 2e signalement du même resto dans la journée)
+  const e = state.establishments.get(id);
+  const other = res.window_pos !== 1 || !e || driveMaybeOpen(e) ? null
+    : service === 'salle' && e.has_drive ? 'drive' : service === 'drive' && e.has_dine_in ? 'salle' : null;
+  const inApp = inAppName();
   const html = `
     <div class="result">
       <div style="font-size:42px">🙌</div>
@@ -1426,13 +1493,17 @@ function showReportResult(id, res) {
       ${res.confirm_bonus > 0 ? `<div class="res-bonus">✅ Confirmé par un autre joueur : +${res.confirm_bonus} pts bonus (pour vous deux)</div>` : ''}
       <p>${res.reduced ? 'Déjà 3 restos aujourd\'hui : les suivants rapportent 1 point. Reviens demain pour le plein de points !' : res.capped ? 'Tu es là depuis un moment : ton info compte toujours, mais plus de points ici aujourd\'hui.' : res.window_pos > 2 ? 'Merci pour la mise à jour, ton info reste fraîche pour les prochains clients.' : 'Ton info aide les prochains clients à éviter la foule.'}</p>
     </div>
-    <button class="btn btn-primary" id="btn-result-share">${ICON.share}Inviter un ami</button>
+    ${other ? `<button class="btn btn-primary" id="btn-result-other" style="margin-bottom:8px">${other === 'drive' ? '🚗 Et au drive ?' : '🍔 Et en salle ?'}${res.reduced ? '' : ' +5 points'}</button>` : ''}
+    <button class="btn ${other ? 'btn-ghost' : 'btn-primary'}" id="btn-result-share">${ICON.share}Inviter un ami</button>
+    ${inApp ? `<a class="btn btn-ghost" data-outside href="${esc(outsideUrl('connexion'))}" style="margin-top:8px">Retrouver l'appli dans ${outsideName()}</a><p class="outside-help" hidden>${outsideHelp()}</p>` : ''}
     ${canInstall() ? `<button class="btn btn-ghost" id="btn-result-install" style="margin-top:8px">📲 Ajouter un raccourci sur mon téléphone</button>` : ''}
     <button class="btn btn-dark" id="btn-done" style="margin-top:8px">Voir la fiche</button>
   `;
   openSheet('result', html);
   $('#btn-done').onclick = () => openDetail(id);
   $('#btn-result-share').onclick = () => openShare();
+  const ro = $('#btn-result-other'); if (ro) ro.onclick = () => openReport(id, other);
+  bindOutside();
   const ri = $('#btn-result-install'); if (ri) ri.onclick = installApp;
   refreshProfile();
   openDetailRefreshOnly(id);
@@ -1551,33 +1622,82 @@ function inAppName() {
   return '';
 }
 
+// v294 : sortir du navigateur de Facebook ou d'Instagram. Un compte créé là-dedans y reste enfermé : la personne ne
+// retrouve plus l'appli ensuite, Google y est bloqué et la position souvent aussi.
+// Android : lien « intent » vers Chrome. iPhone : lien propre à Instagram, sinon Safari. Ça ne marche qu'au toucher,
+// et pas dans toutes les versions : le mode d'emploi s'affiche si la page est toujours là.
+function outsideName() { return isIos() ? 'Safari' : 'Chrome'; }
+function outsideUrl(query) {
+  const ref = store.get(REF_KEY); // code de parrainage : à emporter, il n'est gardé que dans ce navigateur
+  const page = `${location.host}${location.pathname.replace(/[^/]*$/, '')}?${query}${ref ? `&p=${ref}` : ''}`;
+  if (!isIos()) return `intent://${page}#Intent;scheme=https;package=com.android.chrome;end`;
+  if (/Instagram/.test(navigator.userAgent)) return `instagram://extbrowser/?url=${encodeURIComponent(`https://${page}`)}`;
+  return `x-safari-https://${page}`;
+}
+function outsideHelp() { return `Rien ne s'ouvre ? Touche <b>⋯</b> ou <b>⋮</b> dans la barre de ${inAppName()}, puis <b>Ouvrir dans le navigateur</b>.`; }
+function bindOutside() {
+  document.querySelectorAll('[data-outside]').forEach((a) => {
+    a.onclick = () => {
+      track('ouvrir-navigateur');
+      const h = a.parentElement.querySelector('.outside-help');
+      if (h) setTimeout(() => { if (!document.hidden) h.hidden = false; }, 1500);
+    };
+  });
+}
+// kind : 'compte' (juste après l'inscription ou la connexion) ou 'gps' (position bloquée)
+function showOutside(kind) {
+  const b = outsideName(), app = inAppName();
+  const query = kind === 'gps' && state.selectedId ? `r=${state.selectedId}` : 'connexion';
+  openSheet('outside', `
+    <div class="sheet-head">
+      <div class="grow"><h2>${kind === 'gps' ? `Ouvre l'appli dans ${b}` : `Bienvenue ${esc(state.profile?.pseudo || '')} 🎉`}</h2></div>
+      <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
+    </div>
+    <p class="outside-txt">${kind === 'gps'
+      ? `${app} bloque souvent la position, et il la faut pour signaler. Dans ${b}, ça marche.`
+      : `Ton compte est prêt. Pour retrouver l'appli quand tu seras au fast-food, ouvre-la dans <b>${b}</b> et connecte-toi avec le même e-mail et le même mot de passe.`}</p>
+    <a class="btn btn-primary" data-outside href="${esc(outsideUrl(query))}">Ouvrir dans ${b}</a>
+    <p class="outside-help" hidden>${outsideHelp()}</p>
+    <button class="btn btn-ghost" id="outside-stay" style="margin-top:8px">${kind === 'gps' ? 'Réessayer ici' : 'Rester ici pour l\'instant'}</button>`);
+  bindOutside();
+  $('#btn-close').onclick = closeSheet;
+  $('#outside-stay').onclick = () => { closeSheet(); if (kind === 'gps') askLocation(); };
+}
+
 function renderAuth(message = '', mode = 'login', error = '') {
   if (mode === 'signup' && !error) track('inscription-ouverte');
   // v292 : après une erreur, on garde ce qui était déjà saisi (rien n'est enregistré sur le téléphone)
   const old = error ? $('#auth-form') : null;
   const typed = old ? { pseudo: old.pseudo?.value, email: old.email?.value, password: old.password?.value, kept: old.dataset.kept } : null;
+  const inApp = inAppName();
+  const lean = inApp || new URLSearchParams(location.search).has('inscription'); // déjà lu sur la page testeur : on va droit au formulaire
   openSheet('auth', `
     <div class="sheet-head">
       <div class="grow"><h2>${mode === 'login' ? 'Connexion' : 'Créer un compte'}</h2>
       ${message ? `<div class="sub">${esc(message)}</div>` : ''}</div>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
-    ${mode === 'signup' ? `<ul class="benefits">
+    ${mode === 'signup' && !lean ? `<ul class="benefits">
       <li>📍 Signale l'affluence en 2 secondes</li>
       <li>🏅 Gagne des points et des badges</li>
       <li>⭐ Garde tes restos favoris</li>
       <li>🏆 Grimpe au classement de ta ville</li>
     </ul>` : ''}
     ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
-    ${inAppName() ? `<div class="inapp-note">La connexion Google ne marche pas dans le navigateur de ${inAppName()}. Crée ton compte avec ton e-mail juste en dessous, ou ouvre la page dans ${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'} (menu <b>⋯</b> → <b>Ouvrir dans le navigateur</b>).</div>` : `<div class="social-auth">
+    ${inApp ? `<div class="social-auth">
+      <a class="btn btn-social" data-outside href="${esc(outsideUrl(mode === 'login' ? 'connexion' : 'inscription'))}">${isIos() ? 'Ouvrir dans Safari' : `${ICON.google}Continuer avec Google`}</a>
+      <p class="outside-sub">${isIos() ? `Conseillé : tu retrouveras l'appli plus facilement que dans ${inApp}.` : `S'ouvre dans Chrome : Google ne marche pas dans ${inApp}.`}</p>
+      <p class="outside-help" hidden>${outsideHelp()}</p>
+    </div>
+    <div class="or-sep"><span>ou ici, avec ton e-mail</span></div>` : `<div class="social-auth">
       <div id="gis-btn" class="gis-btn"></div>
       <button type="button" class="btn btn-social" id="auth-google">${ICON.google}Continuer avec Google</button>
-    </div>`}
-    <div class="or-sep"><span>ou avec un mot de passe</span></div>
+    </div>
+    <div class="or-sep"><span>ou avec ton e-mail</span></div>`}
     <form id="auth-form" novalidate>
       ${mode === 'signup' ? `<label class="field"><span>Pseudo (visible par les autres)</span><input name="pseudo" minlength="3" maxlength="20" autocomplete="nickname" required></label>` : ''}
       <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
-      <label class="field"><span>Mot de passe${mode === 'signup' ? ' (8 caractères minimum, avec lettres et chiffres)' : ''}</span><input name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" ${mode === 'signup' ? 'minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="8 caractères minimum, avec au moins une lettre et un chiffre"' : ''} required></label>
+      <label class="field field-pw"><span>Mot de passe${mode === 'signup' ? ' (8 caractères, lettres et chiffres)' : ''}</span><button type="button" class="pw-eye" id="pw-eye" aria-label="Afficher le mot de passe">Voir</button><input name="password" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" ${mode === 'signup' ? 'minlength="8" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="8 caractères minimum, avec au moins une lettre et un chiffre"' : ''} required></label>
       <button class="btn btn-primary" type="submit" id="auth-submit">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>
     </form>
     ${mode === 'login' ? '<p style="text-align:center;margin:8px 0 0"><button type="button" class="link-btn" id="auth-forgot">Mot de passe oublié ?</button></p>' : ''}
@@ -1586,7 +1706,19 @@ function renderAuth(message = '', mode = 'login', error = '') {
     </p>
   `);
   $('#btn-close').onclick = () => { afterLogin = null; closeSheet(); };
-  $('#auth-switch').onclick = () => renderAuth(message, mode === 'login' ? 'signup' : 'login');
+  bindOutside();
+  $('#auth-switch').onclick = () => {
+    const mail = $('#auth-form').email.value;
+    renderAuth(message, mode === 'login' ? 'signup' : 'login');
+    $('#auth-form').email.value = mail; // l'e-mail déjà tapé est gardé
+  };
+  $('#pw-eye').onclick = (ev) => {
+    ev.preventDefault();
+    const i = $('#auth-form').password, show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    $('#pw-eye').textContent = show ? 'Cacher' : 'Voir';
+    $('#pw-eye').setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe');
+  };
   const ag = $('#auth-google');
   if (ag) ag.onclick = async () => {
     try { await api.signInWithGoogle(); } catch (err) { renderAuth(message, mode, err.message); }
@@ -1607,6 +1739,7 @@ function renderAuth(message = '', mode = 'login', error = '') {
     const pseudo = String(f.get('pseudo') || '').trim();
     if (!email || !password) { renderAuth(message, mode, 'Renseigne ton e-mail et ton mot de passe.'); return; }
     if (mode === 'signup' && (pseudo.length < 3 || pseudo.length > 20)) { renderAuth(message, mode, 'Le pseudo doit faire de 3 à 20 caractères.'); return; }
+    if (mode === 'signup' && !/^(?=.*[A-Za-z])(?=.*[0-9]).{8,}$/.test(password)) { renderAuth(message, mode, 'Mot de passe trop simple : 8 caractères minimum, avec au moins une lettre et un chiffre.'); return; }
     const better = mode === 'signup' && email !== ev.target.dataset.kept ? suggestEmail(email) : '';
     $('#mail-hint')?.remove();
     if (better) {
@@ -1635,6 +1768,13 @@ function renderAuth(message = '', mode = 'login', error = '') {
       }
       // La suite se fait dans onUserChanged().
     } catch (err) {
+      // v294 : compte déjà créé avec cet e-mail (souvent dans un autre navigateur) → on connecte directement si le mot de passe est bon.
+      if (mode === 'signup' && /existe déjà/.test(err.message)) {
+        try { await api.signIn(email, password); return; } catch {}
+        renderAuth(message, 'login', 'Tu as déjà un compte avec cet e-mail : entre ton mot de passe.');
+        $('#auth-form').password.value = '';
+        return;
+      }
       renderAuth(message, mode, err.message);
     }
   };
@@ -1851,9 +1991,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=293`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=294`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=293`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=294`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -1913,7 +2053,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=293" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=294" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -1987,8 +2127,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=293" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=293) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=294" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=294) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -1997,7 +2137,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=293" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=294" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2010,7 +2150,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=293" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=294" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2105,7 +2245,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=293" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=294" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2585,6 +2725,7 @@ async function onUserChanged(user) {
       const next = afterLogin;
       afterLogin = null;
       if (next) next();
+      else if (inAppName()) showOutside('compte');
       else { toast(`Bienvenue ${state.profile?.pseudo || ''} 👋`); closeSheet(); }
     }
   }
@@ -2618,11 +2759,15 @@ function showWelcome() {
     el.style.opacity = 0;
     setTimeout(() => { i = (i + 1) % SLOGANS.length; el.textContent = SLOGANS[i]; el.style.opacity = 1; }, 350);
   }, 3500);
-  $('#welcome-skip').onclick = () => { w.hidden = true; store.set('ydp_seen_welcome', '1'); introFly(); };
+  $('#welcome-skip').onclick = () => { w.hidden = true; store.set('ydp_seen_welcome', '1'); track('sans-compte'); introFly(); };
   // Connexion ouverte par-dessus l'écran bleu : la carte n'apparaît qu'une fois connecté.
   if (store.get('ydp_known_account')) $('#welcome-login').textContent = 'Me connecter';
   $('#welcome-login').onclick = () => { welcomeForm(true); openAccount(); };
-  if (new URLSearchParams(location.search).has('inscription')) { welcomeForm(true); openAccount('', null, 'signup'); }
+  const have = $('#welcome-have'); // « J'ai déjà un compte » : inutile si le grand bouton dit déjà « Me connecter »
+  if (have) { have.hidden = !!store.get('ydp_known_account'); have.onclick = () => { welcomeForm(true); openAccount('', null, 'login'); }; }
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('inscription')) { welcomeForm(true); openAccount('', null, 'signup'); }
+  else if (qs.has('connexion')) { welcomeForm(true); openAccount('', null, 'login'); }
 }
 
 function showCards() {
@@ -2646,34 +2791,54 @@ const TUTO = [
       <span><i style="background:#EF4444"></i>Y'a du peuple !</span>
       <span><i style="background:#9CA3AF"></i>Pas d'info</span>
     </div>
-    <p>Chaque fast-food affiche son affluence, salle et Drive séparés. Appuie sur une pastille pour voir le détail.</p>` },
-  { icon: '📍', title: 'Signale en 2 secondes', html: `
-    <p>Tu es sur place (à moins de 100 m) ? Ouvre la fiche du resto et appuie sur <b>« J'y suis : je signale l'affluence »</b>.</p>
-    <p>Ton signalement aide tous ceux qui hésitent à venir.</p>` },
-  { icon: '🏆', title: 'Gagne des points', html: `
-    <p>Chaque signalement te rapporte des points : monte de niveau, débloque des badges et grimpe au classement du mois.</p>
-    <p class="tuto-small">La carte se consulte sans compte. Un compte gratuit sert à signaler.</p>` },
+    <p>Chaque fast-food affiche son affluence, salle et drive séparés. Appuie sur une pastille pour voir le détail.</p>` },
+  { icon: '🙋', title: 'Signale en quelques secondes', html: `
+    <p>Tu es au fast-food ? Ouvre sa fiche et appuie sur <b>« J'y suis : je signale l'affluence »</b>.</p>
+    <p>Tu aides ceux qui hésitent à venir, et tu gagnes des points, des badges et des places au classement.</p>
+    <p class="tuto-small" data-nologin>La carte se consulte sans compte. Un compte gratuit sert à signaler.</p>` },
 ];
-function maybeShowTuto() {
-  if (store.get('ydp_tuto') || state.sheetView || document.querySelector('.badge-pop, .tuto-pop')) return;
+// v294 : la position est demandée ici, une fois qu'on sait à quoi elle sert. Avant, le téléphone la demandait dès
+// l'arrivée, par-dessus le formulaire d'inscription (et un refus empêche ensuite de signaler).
+const TUTO_GPS = { icon: '📍', title: 'Autour de toi', html: `
+    <p>Autorise ta position pour voir les fast-foods proches et pouvoir signaler quand tu y es.</p>
+    <p class="tuto-small">Elle n'est jamais affichée aux autres.</p>`, gps: true };
+async function gpsPermission() {
+  try { return (await navigator.permissions.query({ name: 'geolocation' })).state; } catch { return 'prompt'; }
+}
+let tutoBusy = false;
+async function maybeShowTuto() {
+  const no = () => store.get('ydp_tuto') || state.sheetView || document.querySelector('.badge-pop, .tuto-pop');
+  if (tutoBusy || no()) return;
+  tutoBusy = true;
+  const perm = myPosition() ? 'granted' : navigator.geolocation ? await gpsPermission() : 'denied';
+  tutoBusy = false;
+  if (no()) return;
   store.set('ydp_tuto', '1');
+  const zp = $('#zone-pick'); if (zp) zp.hidden = true;
+  const steps = perm === 'prompt' ? [...TUTO, TUTO_GPS] : TUTO;
   let i = 0;
   const el = document.createElement('div');
   el.className = 'badge-pop tuto-pop';
   const paint = () => {
-    const t = TUTO[i];
+    const t = steps[i];
     el.innerHTML = `
       <div class="bp-card tuto-card" role="dialog" aria-label="Comment ça marche">
-        <button type="button" class="tuto-skip" aria-label="Passer">Passer</button>
+        <button type="button" class="tuto-skip">${t.gps ? 'Plus tard' : 'Passer'}</button>
         <div class="tuto-icon">${t.icon}</div>
         <div class="bp-name">${t.title}</div>
         <div class="tuto-body">${t.html}</div>
-        <div class="tuto-dots">${TUTO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-        <button type="button" class="btn btn-primary bp-btn tuto-next">${i < TUTO.length - 1 ? 'Suivant' : "C'est parti !"}</button>
+        <div class="tuto-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+        <button type="button" class="btn btn-primary bp-btn tuto-next">${t.gps ? 'Autoriser ma position' : i < steps.length - 1 ? 'Suivant' : "C'est parti !"}</button>
       </div>`;
-    $('.tuto-next', el).onclick = () => { if (i < TUTO.length - 1) { i++; paint(); } else close(); };
-    $('.tuto-skip', el).onclick = close;
+    if (state.user) el.querySelector('[data-nologin]')?.remove();
+    $('.tuto-next', el).onclick = () => {
+      if (t.gps) { close(); askLocation(true); } // au toucher : la fenêtre « Autoriser » du téléphone s'ouvre
+      else if (i < steps.length - 1) { i++; paint(); }
+      else { close(); after(); }
+    };
+    $('.tuto-skip', el).onclick = () => { close(); if (t.gps || perm !== 'prompt') after(); else askLocation(true); };
   };
+  const after = () => { if (perm === 'granted') watchGps(); else if (!myPosition() && !savedView()) zonePicker(); };
   const close = () => { el.classList.remove('show'); el.classList.add('hide'); setTimeout(() => el.remove(), 260); };
   paint();
   document.body.appendChild(el);
@@ -2703,6 +2868,7 @@ function introZoomFor(p) {
 function introFly() {
   if (introDone) return;
   introDone = true;
+  if (store.get('ydp_tuto')) watchGps(); // déjà venu : on demande la position en arrivant sur la carte (sinon, c'est le petit guide)
   // On efface d'abord l'écran de démarrage, puis la plongée part de la France entière (visible en entier).
   const go = () => { const fade = !bootEnded; endBoot(); setTimeout(dive, fade ? 380 : 0); };
   const dive = () => {
@@ -2725,16 +2891,22 @@ function introFly() {
       // Sans GPS : dernier endroit regardé, sinon la France entière + bulle « Ma ville ».
       const v = savedView();
       if (v) map.flyTo({ center: [v.lng, v.lat], zoom: v.zoom, duration: 1800, curve: 1.42, essential: true });
-      else { map.fitBounds(FRANCE, { padding: { top: 80, bottom: 190, left: 20, right: 20 }, duration: 1600 }); setTimeout(zonePicker, 1800); setTimeout(showCards, 1800); }
+      else { map.fitBounds(FRANCE, { padding: { top: 80, bottom: 190, left: 20, right: 20 }, duration: 1600 }); if (store.get('ydp_tuto')) setTimeout(zonePicker, 1800); setTimeout(showCards, 1800); }
     } else {
       showCards();
     }
   };
   // Localisation autorisée : on attend la position (jusqu'à 6 s) plutôt que le dernier endroit regardé.
-  if (myPosition()) { go(); return; }
+  // Réseau lent (v294) : on attend aussi la liste des restos, sinon la carte restait vide sur toute l'Europe.
+  const ready = () => state.establishments.size > 0;
+  if (myPosition() && ready()) { go(); return; }
+  if (!ready() && bootEnded) toast('Chargement des fast-foods…', 4000);
   const wait = (ms) => {
     const t0 = Date.now();
-    const iv = setInterval(() => { if (myPosition() || Date.now() - t0 > ms) { clearInterval(iv); go(); } }, 150);
+    const iv = setInterval(() => {
+      const dt = Date.now() - t0;
+      if ((myPosition() || dt > ms) && (ready() || dt > 20000)) { clearInterval(iv); go(); }
+    }, 150);
   };
   if (navigator.permissions?.query) {
     navigator.permissions.query({ name: 'geolocation' })
@@ -2747,18 +2919,22 @@ function introFly() {
 // Position de l'utilisateur
 // ---------------------------------------------------------------------------
 let firstFix = true;
-function watchGps() {
+let gpsWatch = null;
+function setGps(p) { state.gps = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, t: Date.now() }; }
+function watchGps(again = false) {
   if (!navigator.geolocation) return;
+  if (gpsWatch !== null) { if (!again) return; navigator.geolocation.clearWatch(gpsWatch); }
   // Position récente gardée par le téléphone (< 10 min) : réponse quasi immédiate pour la plongée d'entrée.
   navigator.geolocation.getCurrentPosition((p) => {
     if (state.gps) return;
-    state.gps = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+    setGps(p);
     mark('gps');
     preloadAround(state.gps.lat, state.gps.lng); renderMe();
   }, () => {}, { enableHighAccuracy: false, maximumAge: 600000, timeout: 4000 });
-  navigator.geolocation.watchPosition((p) => {
+  gpsWatch = navigator.geolocation.watchPosition((p) => {
     const first = !state.gps;
-    state.gps = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+    setGps(p);
+    if (reportTick) reportTick();
     if (first) preloadAround(state.gps.lat, state.gps.lng);
     renderMe();
     maybeNudge();
@@ -2778,7 +2954,7 @@ const NUDGE_M = 100;
 const parisDay = () => new Date().toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
 let nudgeTick = 0;
 function maybeNudge() {
-  if (!introDone || state.sheetView || document.getElementById('nudge')) return;
+  if (!introDone || state.sheetView || document.querySelector('#nudge, .tuto-pop, .badge-pop')) return;
   const p = myPosition();
   if (!p || (p.accuracy && p.accuracy > 80)) return;
   if (store.get('ydp_nudge_day') === parisDay()) return;
@@ -2790,7 +2966,7 @@ function maybeNudge() {
     if (Math.abs(e.lat - p.lat) > dLat || Math.abs(e.lng - p.lng) > dLng) return;
     const d = distanceM(p.lat, p.lng, e.lat, e.lng);
     if (d > NUDGE_M || (best && d >= best.d)) return;
-    if (openState(state.hours?.[e.id])?.open === false) return;
+    if (openState(state.hours?.[e.id])?.open === false && !driveMaybeOpen(e)) return;
     best = { e, d };
   });
   if (!best) return;
@@ -2820,10 +2996,33 @@ function feteBanner() {
   setTimeout(() => el.remove(), 12000);
 }
 
+// v294 : jamais deux messages en même temps (petit guide, badge, choix de la ville ou autre bandeau)
+let deepLink = false; // arrivé par un lien partagé vers un resto : pas de petit guide
+const popupOpen = () => !!document.querySelector('#nudge, .badge-pop, .tuto-pop') || !$('#zone-pick')?.hidden || (!store.get('ydp_tuto') && !deepLink);
+
+// v294 : raccourci proposé aux inscrits, en bandeau discret : 3 fois maximum, à 10 jours d'écart.
+let shortcutShown = false;
+function maybeShortcut() {
+  if (shortcutShown || !state.user || DEMO || !introDone || state.sheetView || document.hidden || !canInstall() || popupOpen()) return;
+  const n = +store.get('ydp_short_n') || 0;
+  if (n >= 3 || Date.now() - (+store.get('ydp_short_t') || 0) < 10 * 864e5) return;
+  shortcutShown = true;
+  store.set('ydp_short_n', String(n + 1));
+  store.set('ydp_short_t', String(Date.now()));
+  const el = document.createElement('div');
+  el.id = 'nudge'; el.className = 'nudge';
+  el.innerHTML = `<div class="nudge-t"><b>📲 Ajoute un raccourci</b><span>Pour retrouver la carte au resto</span></div>
+    <button class="btn btn-primary" id="short-go">Ajouter</button>
+    <button class="nudge-x" id="short-x" aria-label="Fermer">✕</button>`;
+  document.body.appendChild(el);
+  $('#short-x').onclick = () => el.remove();
+  $('#short-go').onclick = () => { el.remove(); installApp(); };
+}
+
 // v285 : visiteur sans compte sur la carte → petit bandeau « Deviens testeur » (fermé = revient au plus tôt 3 jours après)
 let joinShown = false;
 function maybeJoin() {
-  if (joinShown || state.user || !introDone || state.sheetView || DEMO || document.getElementById('nudge')) return;
+  if (joinShown || state.user || !introDone || state.sheetView || DEMO || popupOpen()) return;
   if (Date.now() - (+store.get('ydp_join_x') || 0) < 3 * 864e5) return;
   joinShown = true;
   const el = document.createElement('div');
@@ -2836,7 +3035,7 @@ function maybeJoin() {
   $('#join-go').onclick = () => { el.remove(); openAccount('', null, 'signup'); };
   track('bandeau-testeur');
 }
-setTimeout(() => { maybeJoin(); setInterval(maybeJoin, 20000); }, 12000);
+setTimeout(() => { const tick = () => { maybeJoin(); maybeShortcut(); }; tick(); setInterval(tick, 8000); }, 12000);
 
 // ---------------------------------------------------------------------------
 // Alertes « c'est calme » sur les favoris (notifications push, 18/11/2026)
@@ -2938,6 +3137,7 @@ if (!DEMO && 'serviceWorker' in navigator) {
 }
 // Demande la localisation : fenêtre du navigateur si possible, sinon explications pour la réactiver.
 function gpsHelp(kind) {
+  if (inAppName()) { showOutside('gps'); return; } // les réglages de Safari ou de Chrome ne changent rien dans Facebook
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const pwa = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
@@ -2965,16 +3165,20 @@ function gpsHelp(kind) {
   $('#btn-close').onclick = closeSheet;
   $('#btn-gps-retry').onclick = () => { closeSheet(); askLocation(); };
 }
-function askLocation() {
+// first : 1re demande, à la fin du petit guide (un refus n'ouvre pas d'explications, on propose juste de chercher sa ville)
+function askLocation(first = false) {
   if (!navigator.geolocation) { toast('Ce navigateur ne donne pas la position.'); return; }
   // Appel direct au toucher : c'est ce qui fait apparaître la fenêtre « Autoriser » du navigateur.
   navigator.geolocation.getCurrentPosition((p) => {
-    state.gps = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+    setGps(p);
+    firstFix = false;
+    if (first) { track('position-ok'); preloadAround(state.gps.lat, state.gps.lng); }
     renderMe();
-    map.flyTo({ center: [state.gps.lng, state.gps.lat], zoom: 14 });
+    map.flyTo({ center: [state.gps.lng, state.gps.lat], zoom: first ? introZoomFor(state.gps) : 14 });
     if (state.sheetView === 'detail' && state.selectedId) renderDetail(state.selectedId);
-    watchGps();
+    watchGps(true);
   }, (err) => {
+    if (first) { track('position-refusee'); if (!savedView()) zonePicker(); return; }
     if (err.code === 1) gpsHelp('denied');
     else if (err.code === 2) gpsHelp('off');
     else toast('Position introuvable pour l\'instant, réessaie dehors ou dans un instant.');
@@ -3027,7 +3231,7 @@ async function start() {
   // Départ de la plongée : vue sur la France entière, puis zoom jusqu'à la position.
 
   map.jumpTo(FAR_VIEW); // v217 : plongée toujours depuis la France entière (demande d'Alexis)
-  if (!user) { perf.welcome = true; showWelcome(); endBoot(); } // écran d'accueil à chaque ouverture tant qu'on n'est pas connecté
+  if (!user && !new URLSearchParams(location.search).has('carte')) { perf.welcome = true; showWelcome(); endBoot(); } // écran d'accueil à chaque ouverture tant qu'on n'est pas connecté
   setTimeout(endBoot, 6000); // sécurité : l'écran de démarrage ne reste jamais plus de 6 s
 
   try {
@@ -3046,12 +3250,14 @@ async function start() {
   }
   $('#offline').hidden = true;
   renderMe();
-  watchGps();
+  // Position : tout de suite si elle est déjà autorisée ; sinon jamais pendant l'accueil ou l'inscription (v294).
+  if ($('#welcome').hidden && store.get('ydp_tuto')) watchGps();
+  else if (navigator.geolocation) gpsPermission().then((s) => { if (s === 'granted') watchGps(); });
   { const p = myPosition() || savedView(); if (p) preloadAround(p.lat, p.lng); }
   const deep = new URLSearchParams(location.search).get('r');
   if (deep && state.establishments.has(deep)) {
     // Lien partagé vers un resto : on ouvre directement sa fiche.
-    introDone = true;
+    introDone = deepLink = true;
     endBoot();
     $('#welcome').hidden = true;
     markersOn = true;
@@ -3183,7 +3389,7 @@ async function openWheel(month = parisMonth(-1)) {
   const el = document.createElement('div');
   el.id = 'wheel';
   el.innerHTML = `<button class="wh-x" aria-label="Fermer">✕</button><button class="wh-snd" aria-label="Son">🔊</button>
-    <div class="wh-head"><img src="icons/logo-boot.png?v=293" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
+    <div class="wh-head"><img src="icons/logo-boot.webp" alt="Y'a du peuple ?"><div class="wh-t">Tirage au sort</div><div class="wh-m">${monthLabel(month)}${official ? '' : ' · essai'}</div></div>
     <div class="wh-stage"><div class="wh-ptr"></div><canvas width="900" height="900"></canvas><div class="wh-hub"></div></div>
     <div class="wh-now">⏳</div>
     <div class="wh-info"></div>

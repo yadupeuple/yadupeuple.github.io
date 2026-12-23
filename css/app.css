@@ -367,7 +367,7 @@ html.booting, html.booting body { background: #46B8B9; }
    pour ne voir qu'une seule image ; reste affiché jusqu'au départ de la plongée, puis s'efface en fondu (v215). */
 html.booting body::before {
   content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  background: #46B8B9 url(../icons/logo-boot.png) center calc(50% - 13px) / 208px auto no-repeat;
+  background: #46B8B9 url(../icons/logo-boot.webp) center calc(50% - 13px) / 208px auto no-repeat;
   transition: opacity .4s ease;
 }
 html.boot-out body::before { opacity: 0; }
@@ -918,3 +918,20 @@ button.chip-go { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
 .mail-hint { margin: -2px 0 14px; padding: 12px 14px; border-radius: 14px; background: #FEF3C7; color: #78350F; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .mail-hint > div { display: flex; gap: 8px; margin-top: 10px; }
 .mail-hint .btn { flex: 1; margin: 0; padding: 11px 8px; font-size: 15px; }
+
+/* v294 : sortir de Facebook ou d'Instagram, mot de passe visible, accueil */
+a.btn { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+.outside-sub, .outside-help { margin: 0; font-size: 13.5px; line-height: 1.4; text-align: center; }
+.outside-help { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #FEF3C7; color: #78350F; }
+.outside-txt { margin: 4px 0 16px; font-size: 15.5px; line-height: 1.5; color: #334155; }
+.welcome-form .outside-sub { color: #fff; }
+.field-pw { position: relative; }
+.field-pw input { padding-right: 70px; }
+.pw-eye { position: absolute; right: 4px; bottom: 3px; height: 40px; padding: 0 12px; border: 0; background: none; color: var(--teal-dark); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.welcome-actions .link-btn { color: var(--navy); text-decoration: underline; font-size: 15px; padding: 10px; }
+.far-hint { margin-bottom: 12px; line-height: 1.4; }
+.tuto-skip { font-size: 14px; padding: 8px; }
+/* Le bouton « J'y suis » reste toujours visible en bas de la fiche, même sur un petit écran */
+.report-bar { position: sticky; bottom: calc(-22px - var(--safe-bottom)); z-index: 1; margin: 0 -18px; padding: 12px 18px calc(12px + var(--safe-bottom)); background: linear-gradient(to top, #fff 78%, rgba(255,255,255,0)); }
+.report-bar + .wrong-info-link { margin-top: 0; }
+.sheet.tall .scroll-hint.down { bottom: calc(80px + var(--safe-bottom)); }

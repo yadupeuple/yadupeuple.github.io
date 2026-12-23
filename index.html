@@ -24,13 +24,23 @@
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preconnect" href="https://ygekcpnsjbbdgtmlxdce.supabase.co" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/fav-64.png?v=293" type="image/png" sizes="64x64">
-  <link rel="icon" href="icons/fav-192.png?v=293" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="icons/icon-512.png?v=293">
+  <link rel="icon" href="icons/fav-64.png?v=294" type="image/png" sizes="64x64">
+  <link rel="icon" href="icons/fav-192.png?v=294" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-512.png?v=294">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- v294 : tous les fichiers de l'appli demandés d'un coup (avant : trois vagues à la suite, 1 s de perdue sur mobile) -->
+  <link rel="modulepreload" href="js/app.js?v=294">
+  <link rel="modulepreload" href="js/api.js?v=294">
+  <link rel="modulepreload" href="js/config.js?v=294">
+  <link rel="modulepreload" href="js/levels.js?v=294">
+  <link rel="modulepreload" href="js/mapstyle.js?v=294">
+  <link rel="modulepreload" href="js/brands.js?v=294">
+  <link rel="modulepreload" href="js/email-check.js?v=294">
+  <link rel="modulepreload" href="js/demo.js?v=294">
+  <link rel="modulepreload" href="js/demo-data.js?v=294">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=293" id="app-css">
+  <link rel="stylesheet" href="css/app.css?v=294" id="app-css">
   <style>/* Secours si app.css n'arrive pas : on garde l'écran turquoise au lieu d'une page sans style */
     html.booting, html.booting body, html.css-wait, html.css-wait body { background:#46B8B9; margin:0 }
     html.booting body > *:not(#welcome), html.css-wait body > * { visibility:hidden }
@@ -77,15 +87,16 @@
   <section class="welcome" id="welcome" hidden>
     <div class="welcome-inner">
       <div class="welcome-logo">
-        <img src="icons/logo-boot.png?v=293" alt="Y'a du peuple ?" width="242" height="203">
+        <img src="icons/logo-boot.webp" alt="Y'a du peuple ?" width="242" height="203">
       </div>
       <h1 class="sr-only">Y'a du peuple&nbsp;?</h1>
       <p class="slogan" id="slogan">Venu pour manger, pas pour poireauter.</p>
       <div class="welcome-actions">
         <button class="btn btn-primary" id="welcome-login">Créer mon compte gratuit</button>
         <button class="btn btn-ghost-light" id="welcome-skip">Continuer sans compte</button>
+        <button class="link-btn" id="welcome-have" hidden>J'ai déjà un compte</button>
       </div>
-      <p class="welcome-note">La carte est consultable sans compte.<br>Un compte sert à signaler et à gagner des points.<br><a href="confidentialite.html" style="color:#94A3B8">Confidentialité</a> · <a href="cgu.html" style="color:#94A3B8">Conditions</a> · <a href="mentions-legales.html" style="color:#94A3B8">Mentions légales</a></p>
+      <p class="welcome-note">L'affluence des fast-foods, salle et drive.<br>Un compte sert à signaler et à gagner des points.<br><a href="confidentialite.html" style="color:#94A3B8">Confidentialité</a> · <a href="cgu.html" style="color:#94A3B8">Conditions</a> · <a href="mentions-legales.html" style="color:#94A3B8">Mentions légales</a></p>
       <div class="welcome-form" id="welcome-form" hidden></div>
     </div>
   </section>
@@ -96,7 +107,7 @@
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="js/app.js?v=293"></script>
+  <script type="module" src="js/app.js?v=294"></script>
   <script>
   /* Contrôle du style : si app.css n'a pas été appliqué (réseau coupé au 1er chargement), on le redemande, puis on recharge la page une fois. */
   (function () {
@@ -106,7 +117,7 @@
       document.documentElement.classList.add('css-wait');
       if (n === 0) {
         var l = document.createElement('link'); l.rel = 'stylesheet';
-        l.href = 'css/app.css?v=293&r=' + Date.now(); document.head.appendChild(l);
+        l.href = 'css/app.css?v=294&r=' + Date.now(); document.head.appendChild(l);
         setTimeout(function () { check(1); }, 2500);
       } else if (!sessionStorage.getItem('ydp_css_reload')) {
         sessionStorage.setItem('ydp_css_reload', '1'); location.reload();
@@ -133,6 +144,6 @@
     } catch (e) {}
   })();
   </script>
-<script src="js/stats.js?v=293" defer></script>
+<script src="js/stats.js?v=294" defer></script>
 </body>
 </html>

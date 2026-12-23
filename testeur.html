@@ -55,13 +55,13 @@
 <body>
 <main>
   <section class="hero">
-    <img src="icons/logo-boot.png" alt="Y'a du peuple ?">
+    <img src="icons/logo-boot.webp" width="560" height="472" alt="Y'a du peuple ?">
     <h1>Aide-moi à tester l'appli</h1>
     <p>Elle montre s'il y a du monde au fast-food, en salle et au drive, avant d'y aller.</p>
   </section>
 
   <a class="cta" data-ev="testeur-clic-haut" href="./?inscription">Je deviens testeur<small>Gratuit, rien à télécharger</small></a>
-  <p class="alt"><a data-ev="testeur-clic-carte" href="./">Voir la carte d'abord, sans compte</a></p>
+  <p class="alt"><a data-ev="testeur-clic-carte" href="./?carte">Voir la carte d'abord, sans compte</a></p>
 
   <section class="card">
     <h2>Comment ça se passe</h2>
@@ -126,10 +126,20 @@
     }
     document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.os); }; });
     show(ios ? 'ios' : 'android');
+    // Pendant la lecture, on prépare l'appli en arrière-plan : le formulaire s'ouvre presque tout de suite au toucher.
+    // Mêmes adresses que dans index.html (le ?v= change en même temps).
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (navigator.connection && navigator.connection.saveData) return;
+        ['./', 'css/app.css?v=294', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=294', 'js/api.js?v=294', 'js/config.js?v=294',
+          'js/levels.js?v=294', 'js/mapstyle.js?v=294', 'js/brands.js?v=294', 'js/email-check.js?v=294', 'js/demo.js?v=294', 'js/demo-data.js?v=294',
+          'vendor/maplibre-gl.js'].forEach(function (u) { fetch(u, { priority: 'low' }).catch(function () {}); });
+      }, 300);
+    });
     // Mesure anonyme : combien de visiteurs touchent chaque bouton
     document.querySelectorAll('[data-ev]').forEach(function (l) { l.addEventListener('click', function () { if (window.ydpEvent) window.ydpEvent(l.dataset.ev); }); });
   })();
 </script>
-<script src="js/stats.js?v=293" defer></script>
+<script src="js/stats.js?v=294" defer></script>
 </body>
 </html>
