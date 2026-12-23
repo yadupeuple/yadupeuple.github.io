@@ -948,6 +948,8 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .rep-text { margin: 0 0 16px; font-size: 16px; line-height: 1.45; font-weight: 600; color: var(--navy); text-align: left; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* v296 : horaires de la salle et du drive côte à côte */
+/* v303 : bloc sous l'en-tête, sur toute la largeur : une ligne par horaire, même « ferme à minuit » sur un petit écran */
+.sheet-head + .hours { margin: -6px 0 12px; }
 .hours-two { display: inline-grid; gap: 2px; }
 .hours-two > span { display: grid; grid-template-columns: 44px 1fr; }
 .hours-two b { color: var(--ink); }

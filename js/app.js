@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=302';
+import { api, DEMO } from './api.js?v=303';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=302';
+} from './config.js?v=303';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=302';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=302';
-import { BRAND_PATHS } from './brands.js?v=302';
-import { suggestEmail } from './email-check.js?v=302';
+} from './levels.js?v=303';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=303';
+import { BRAND_PATHS } from './brands.js?v=303';
+import { suggestEmail } from './email-check.js?v=303';
 
 // ---------------------------------------------------------------------------
 // État
@@ -205,8 +205,8 @@ function saveFilters() {
 // ---------- Ouvert ou fermé ? (v296 : salle et drive séparés quand on connaît l'horaire du drive) ----------
 const knownDrive = (e) => !!(e.has_drive && state.driveHours?.[e.id]);
 const svcState = (e, service) => openState(service === 'drive' && knownDrive(e) ? state.driveHours[e.id] : state.hours?.[e.id]);
-// McDonald's (v297) : l'horaire général du resto est celui du drive ; la salle ferme plus tôt, sans qu'on sache toujours à quelle heure.
-// On le reconnaît à deux horaires identiques en base. La nuit (22 h - 7 h), la salle est « peut-être fermée ».
+// McDonald's (v297) : l'horaire général du resto est celui du drive ; la salle ferme parfois plus tôt, sans qu'on sache à quelle heure.
+// On le reconnaît à deux horaires identiques en base. On affiche alors la même heure des deux côtés (v303) ; la nuit (22 h - 7 h), la salle est « peut-être fermée ».
 const salleFloue = (e) => e.brand === "McDonald's" && e.has_dine_in && knownDrive(e) && JSON.stringify(state.hours?.[e.id]) === JSON.stringify(state.driveHours[e.id])
   && state.driveHours[e.id].some((j) => j.some(([, b]) => b > 1320)); // drive ouvert après 22 h au moins un soir
 const salleDoute = (e) => { if (!salleFloue(e) || !openState(state.hours[e.id])?.open) return false; const { h } = parisNow(); return h >= 22 || h < 7; };
@@ -1208,8 +1208,7 @@ function hoursHtml(e) {
   const dh = knownDrive(e) ? state.driveHours[e.id] : h;
   const lines = hoursLines(both || !e.has_drive ? h : dh);
   const dLines = both ? hoursLines(dh) : [];
-  const floue = both && salleFloue(e), doute = floue && salleDoute(e);
-  const salle = !floue || !os.open ? os : doute ? { open: true, closesSoon: true, label: 'Peut-être fermée' } : { open: true, label: 'Ouvert · ferme plus tôt' };
+  const salle = both && salleDoute(e) ? { open: true, closesSoon: true, label: 'Peut-être fermée' } : os;
   const rows = lines.map((l, k) =>
     `<li class="${l.name.toLowerCase() === today ? 'today' : ''}"><span>${l.name}</span><span>${esc(l.text)}</span>${both ? `<span>${esc(dLines[k].text)}</span>` : ''}</li>`).join('');
   const main = both ? null : restoState(e);
@@ -1220,7 +1219,7 @@ function hoursHtml(e) {
     <summary>${label}</summary>
     <ul>${both ? '<li class="hours-head"><span></span><span>Salle</span><span>Drive</span></li>' : ''}${rows}</ul>
     ${both && !knownDrive(e) ? '<button type="button" class="hours-ask" data-ask-drive>Le drive a un autre horaire ? Dis-le-nous</button>' : ''}
-    ${floue ? '<p class="hours-note">La salle ferme avant le drive, souvent à 22h ou 23h.</p><button type="button" class="hours-ask" data-ask-salle>Tu connais l\'heure ? Dis-le-nous</button>' : ''}
+    ${both && salleFloue(e) ? '<p class="hours-note">La salle peut fermer plus tôt, vers 22h ou 23h.</p><button type="button" class="hours-ask" data-ask-salle>Tu connais l\'heure ? Dis-le-nous</button>' : ''}
   </details>`;
 }
 
@@ -1322,12 +1321,12 @@ function renderDetail(id) {
       <div class="grow">
         <h2>${esc(e.name)}</h2>
         <div class="sub">${esc((e.address || '').replace(/\n/g, ', '))}</div>
-        ${hoursHtml(e)}
       </div>
       <button class="round-btn" id="btn-share" aria-label="Partager">${ICON.share}</button>
       <button class="round-btn ${fav ? 'fav-on' : ''}" id="btn-fav" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${ICON.star}</button>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
+    ${hoursHtml(e)}
     ${routeHtml(e)}
     ${joinCardHtml()}
     ${partnerHtml(e)}
@@ -2142,9 +2141,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=302`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=303`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=302`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=303`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2204,7 +2203,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=302" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=303" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2278,8 +2277,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=302" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=302) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=303" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=303) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2288,7 +2287,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=302" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=303" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2301,7 +2300,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=302" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=303" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2397,7 +2396,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=302" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=303" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
