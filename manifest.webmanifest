@@ -1,7 +1,7 @@
 {
   "name": "Y'a du peuple ?",
   "short_name": "Y'a du peuple",
-  "description": "L'affluence des fast-foods en direct, salle et Drive.",
+  "description": "L'affluence des fast-foods en direct, salle et drive.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

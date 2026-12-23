@@ -44,13 +44,13 @@
   <div class="tools">
     <select id="pick" aria-label="Restaurant"><option value="">Affiche générale (sans restaurant)</option></select>
     <button id="print" type="button">🖨️ Imprimer / PDF</button>
-    <p>Choisis le restaurant : le QR code ouvre directement sa fiche. À poser près de la caisse ou de la borne du Drive.</p>
+    <p>Choisis le restaurant : le QR code ouvre directement sa fiche. À poser près de la caisse ou de la borne du drive.</p>
   </div>
 
   <div class="poster">
     <img class="logo" src="icons/logo-complet.png" alt="Y'a du peuple ?">
     <h1>Y'a du peuple <span>ici</span> ?</h1>
-    <p class="sub">Regardez l'affluence en direct, en salle et au Drive.<br>Et dites-nous comment c'est : vous gagnez des points.</p>
+    <p class="sub">Regardez l'affluence en direct, en salle et au drive.<br>Et dites-nous comment c'est : vous gagnez des points.</p>
     <div class="qr" id="qr"></div>
     <div class="resto" id="resto-name"></div>
     <div class="steps">
@@ -91,16 +91,24 @@
       history.replaceState(null, '', u);
     }
 
+    const get = (q) => fetch(`${SUPABASE_URL}/rest/v1/establishments?select=id,name,city&${q}`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` },
+    }).then((res) => (res.ok ? res.json() : []));
+    function fill(list) {
+      const id = pick.value || params.get('r');
+      restos = list;
+      pick.length = 1; // garde « affiche générale »
+      for (const r of restos) pick.add(new Option(`${r.name} (${r.city})`, r.id));
+      if (restos.some((x) => x.id === id)) pick.value = id;
+      draw();
+    }
     async function load() {
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/establishments?select=id,name,city&order=name`, {
-          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` },
-        });
-        if (res.ok) restos = await res.json();
+        const id = params.get('r') || '';
+        if (/^[0-9a-f-]{36}$/i.test(id)) fill(await get(`id=eq.${id}`)); // le resto demandé d'abord : affiche prête tout de suite
+        // shortcut: 6 000 restos au plus (1 000 par réponse), ajouter des pages si la base dépasse
+        fill((await Promise.all([0, 1, 2, 3, 4, 5].map((k) => get(`order=name,id&limit=1000&offset=${k * 1000}`)))).flat());
       } catch { /* hors ligne : affiche générale seulement */ }
-      for (const r of restos) pick.add(new Option(`${r.name} (${r.city})`, r.id));
-      if (params.get('r') && restos.some((x) => x.id === params.get('r'))) pick.value = params.get('r');
-      draw();
     }
     pick.onchange = draw;
     document.getElementById('print').onclick = () => window.print();

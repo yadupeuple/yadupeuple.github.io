@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=298';
-import { createDemoApi } from './demo.js?v=298';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=299';
+import { createDemoApi } from './demo.js?v=299';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -17,6 +17,8 @@ async function pagesInParallel(page, first = 5) {
 export const DEMO = window.YDP_DEMO === true || new URLSearchParams(location.search).has('demo');
 
 class ApiError extends Error {}
+// Coupure réseau : Chrome dit « Failed to fetch », Safari « Load failed » (ou une phrase traduite), toujours un TypeError.
+const isNetworkError = (m) => /fetch|load failed|network|réseau|^TypeError/i.test(m || '');
 
 function frenchAuthError(err) {
   const m = (err?.message || '').toLowerCase();
@@ -27,7 +29,7 @@ function frenchAuthError(err) {
   if (m.includes('email') && m.includes('invalid')) return 'Adresse e-mail invalide.';
   if (m.includes('not confirmed')) return 'Confirme ton adresse e-mail (lien reçu par mail) avant de te connecter.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Trop de tentatives. Réessaie dans quelques minutes.';
-  if (m.includes('fetch') || m.includes('network')) return 'Pas de connexion internet.';
+  if (isNetworkError(m)) return 'Pas de connexion internet.';
   return 'Une erreur est survenue. Réessaie.';
 }
 
@@ -53,8 +55,9 @@ function createSupabaseApi() {
     }
     if (error) {
       console.error(name, error);
-      if (!error.message?.includes('fetch')) logError(`rpc ${name}: ${error.message || error.code || '?'}`, { source: 'rpc' });
-      throw new ApiError(error.message?.includes('fetch') ? 'Pas de connexion internet.' : 'Le serveur ne répond pas. Réessaie.');
+      const offline = isNetworkError(error.message);
+      if (!offline) logError(`rpc ${name}: ${error.message || error.code || '?'}`, { source: 'rpc' });
+      throw new ApiError(offline ? 'Pas de connexion internet.' : 'Le serveur ne répond pas. Réessaie.');
     }
     return data;
   }

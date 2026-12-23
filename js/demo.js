@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=298';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=299';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand))
   .map((e) => ({ ...e, on_highway: /\bAire de\b/.test(e.name) }));
@@ -8,7 +8,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=298';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=299';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -269,7 +269,7 @@ export function createDemoApi() {
       await wait();
       return { pseudo, avatar: 'dragon', banner: 'espace', points: 1840, level: 32, level_name: 'Expert local',
         member_since: '2026-11-02T10:00:00Z', reports_total: 190, restos_total: 14, founder: pseudo === 'Fondateur', champions: pseudo === 'Fondateur' ? [] : [{ city: 'Metz', month: '2026-10-01' }, { city: 'Woippy', month: '2026-09-01' }],
-        badges: [{ code: 'v1', name: 'Premier signalement' }, { code: 'v10', name: '5 signalements' }, { code: 'drive10', name: 'Éclaireur du Drive' }, { code: 'ref1', name: 'Parrain' }] };
+        badges: [{ code: 'v1', name: 'Premier signalement' }, { code: 'v10', name: '5 signalements' }, { code: 'drive10', name: 'Éclaireur du drive' }, { code: 'ref1', name: 'Parrain' }] };
     },
     async submitReport(r) {
       await wait(400);
@@ -294,13 +294,13 @@ export function createDemoApi() {
         // caché jusqu'au lancement : ['testeur', 'Spécial', 'Testeur fondateur', "A testé l'appli avant son lancement", true, 1, 1],
         ['v10', 'Volume', '5 signalements', 'Faire 5 signalements', true, 5, 5],
         ['v50', 'Volume', '10 signalements', 'Faire 10 signalements', false, 7, 10],
-        ['drive10', 'Variété', 'Éclaireur du Drive', 'Faire 10 signalements au Drive', false, 3, 10],
-        ['explorer20', 'Variété', 'Habitué du Drive', 'Faire 20 signalements au Drive', false, 3, 20],
+        ['drive10', 'Variété', 'Éclaireur du drive', 'Faire 10 signalements au drive', false, 3, 10],
+        ['explorer20', 'Variété', 'Habitué du drive', 'Faire 20 signalements au drive', false, 3, 20],
         ['explorer', 'Variété', 'Explorateur', 'Signaler dans 5 restaurants différents', false, 4, 5],
         ['ref1', 'Parrainage', 'Parrain', 'Parrainer 1 ami', true, 1, 1],
         ['ref10', 'Parrainage', 'Ambassadeur', 'Parrainer 10 amis', false, 2, 10],
         ['explorer10', 'Variété', 'Gastronome', 'Signaler dans 10 restaurants différents', false, 4, 10],
-        ['explorer15', 'Variété', 'Cartographe', 'Faire 30 signalements au Drive', false, 3, 30],
+        ['explorer15', 'Variété', 'Cartographe', 'Faire 30 signalements au drive', false, 3, 30],
         ['resto20', 'Variété', 'Fin gourmet', 'Signaler dans 20 restaurants différents', false, 4, 20],
         ['explorer30', 'Variété', 'Passeport gourmand', 'Signaler dans 30 restaurants différents', false, 4, 30],
         ['tour_zone', 'Variété', 'Tour de la zone', 'Signaler dans 5 villes différentes', false, 1, 5],

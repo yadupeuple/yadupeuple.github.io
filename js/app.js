@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=298';
+import { api, DEMO } from './api.js?v=299';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=298';
+} from './config.js?v=299';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=298';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=298';
-import { BRAND_PATHS } from './brands.js?v=298';
-import { suggestEmail } from './email-check.js?v=298';
+} from './levels.js?v=299';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=299';
+import { BRAND_PATHS } from './brands.js?v=299';
+import { suggestEmail } from './email-check.js?v=299';
 
 // ---------------------------------------------------------------------------
 // État
@@ -36,11 +36,12 @@ const $ = (sel, root = document) => root.querySelector(sel);
 // Journal des erreurs (23/11/2026) : chaque plantage est envoyé à la base (table app_errors), sans donnée personnelle.
 // ---------------------------------------------------------------------------
 const IGNORED_ERRORS = /WebGL context|ResizeObserver loop|^Script error\.?$|Load failed|Failed to fetch|NetworkError|AbortError|The user aborted/i;
+const noHash = (s) => (s ? String(s).replace(/#[^\s:)]*/g, '') : s); // un lien « mot de passe oublié » porte un jeton de connexion après le # : jamais dans le journal
 function reportError(message, extra = {}) {
-  const msg = String(message || '').trim();
+  const msg = noHash(String(message || '').trim());
   if (!msg || IGNORED_ERRORS.test(msg)) return;
   let version = '?'; try { version = APP_VERSION; } catch {} // erreur au tout début du chargement
-  api.logError?.(msg, { ...extra, screen: state.sheetView || (document.getElementById('welcome')?.hidden === false ? 'accueil' : 'carte'), version });
+  api.logError?.(msg, { ...extra, source: noHash(extra.source), stack: noHash(extra.stack), screen: state.sheetView || (document.getElementById('welcome')?.hidden === false ? 'accueil' : 'carte'), version });
 }
 window.addEventListener('error', (e) => {
   if (!e.message) return; // image ou fichier qui ne charge pas : pas une erreur de code
@@ -273,7 +274,7 @@ function openFilters() {
       <div class="section-title">Enseignes</div>
       <div class="fchips">${brands.map((b) => `<button type="button" class="fchip ${filters.brands.has(b) ? 'on' : ''}" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}</div>
       <div class="section-title">Drive et autoroute</div>
-      <div class="fchips"><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-toggle="drive"><span class="emo">🚗</span>Avec Drive</button><button type="button" class="fchip ${filters.highway ? 'on' : ''}" data-toggle="highway"><span class="emo">🛣️</span>Aires d'autoroute</button></div>
+      <div class="fchips"><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-toggle="drive"><span class="emo">🚗</span>Avec drive</button><button type="button" class="fchip ${filters.highway ? 'on' : ''}" data-toggle="highway"><span class="emo">🛣️</span>Aires d'autoroute</button></div>
       <div class="filter-actions ${filtersActive() ? '' : 'single'}">
         ${filtersActive() ? '<button type="button" class="btn btn-ghost" id="btn-freset">Effacer</button>' : ''}
         <button type="button" class="btn btn-primary" id="btn-fok">${label()}</button>
@@ -300,7 +301,7 @@ function openFilters() {
 }
 
 function pillHtml(e) {
-  // Une seule pastille : la couleur du service le plus chargé (salle ou Drive), détail dans la fiche.
+  // Une seule pastille : la couleur du service le plus chargé (salle ou drive), détail dans la fiche.
   const os = restoState(e);
   if (os && !os.open) return `<span class="dot" style="background:#9CA3AF"></span>${esc(brandShort(e))}`;
   const d = describeStatus(mainStatus(e));
@@ -516,6 +517,8 @@ function glideMe(p) {
 // Liste des restos gardée sur le téléphone (24 h) : à l'ouverture suivante la carte s'affiche tout de suite,
 // puis la liste est remise à jour en arrière-plan.
 const EST_CACHE = 'ydp_est_cache_v3';
+const EST_FRESH = 6 * 3600e3; // copie de moins de 6 h : pas retéléchargée (450 Ko à chaque ouverture, le forfait gratuit de Supabase s'arrête à 5 Go par mois)
+let estAt = 0;
 store.set('ydp_est_cache_v2', null); // ancienne liste (sans les aires d'autoroute) : place libérée
 const EST_FIELDS = ['id', 'name', 'brand', 'city', 'address', 'lat', 'lng', 'has_dine_in', 'has_drive', 'on_highway'];
 function cachedEstablishments() {
@@ -526,6 +529,7 @@ function cachedEstablishments() {
     for (const a of c.rows) { const r = {}; EST_FIELDS.forEach((f, i) => { r[f] = a[i]; }); state.establishments.set(r.id, r); }
     if (c.hours) state.hours = c.hours;
     if (c.drive) state.driveHours = c.drive;
+    estAt = c.drive ? c.t : 0; // copie d'avant les horaires du drive : à refaire tout de suite
     return state.establishments.size > 0;
   } catch { return false; }
 }
@@ -569,7 +573,7 @@ function applyStatuses(rows) {
     if (e) { e.status_salle = row.status_salle; e.status_drive = row.status_drive; }
   }
   if (mapMoving) pendingPaint = true; // on repeindra une fois la carte posée
-  else { renderMarkers(); renderCards(); }
+  else { renderMarkers(); renderCards(true); }
   if (state.sheetView === 'detail' && state.selectedId) renderDetail(state.selectedId);
 }
 // v290 : filtre « Aires d'autoroute » → statuts de toutes les aires de France, à n'importe quel zoom.
@@ -632,9 +636,11 @@ function openLabelHtml(e) {
   if (os.open && jourFete()) return ' · <span class="os-soon">🕒 À vérifier</span>';
   return ` · <span class="${os.open ? (os.closesSoon ? 'os-soon' : 'os-open') : 'os-closed'}">${os.open ? (os.by === 'drive' ? (os.closesSoon ? 'Drive ferme bientôt' : 'Drive ouvert') : os.closesSoon ? 'Ferme bientôt' : 'Ouvert') : 'Fermé'}</span>`;
 }
-function renderCards() {
+// keep : simple mise à jour des couleurs (chaque minute) → mêmes restos, même ordre, même place dans la liste.
+function renderCards(keep = false) {
   const box = $('#cards');
   if (!state.establishments.size) { box.innerHTML = ''; return; }
+  const left = keep ? box.scrollLeft : 0, order = keep && left > 0 ? [...box.querySelectorAll('.card')].map((c) => c.dataset.id) : [];
   const ref = refPoint();
   const b = map.getBounds();
   const visible = [...state.establishments.values()].filter((e) => b.contains([e.lng, e.lat]) && passesFilter(e));
@@ -647,10 +653,12 @@ function renderCards() {
     setFocus(null);
     return;
   }
-  const list = visible
-    .map((e) => ({ e, d: distanceM(ref.lat, ref.lng, e.lat, e.lng) }))
-    .sort((a, b2) => a.d - b2.d)
-    .slice(0, 60);
+  const dist = (e) => ({ e, d: distanceM(ref.lat, ref.lng, e.lat, e.lng) });
+  const near = (es) => es.map(dist).sort((a, b2) => a.d - b2.d);
+  const kept = order.map((id) => state.establishments.get(id)).filter((e) => e && passesFilter(e));
+  const list = (kept.length
+    ? [...kept.map(dist), ...(filters.levels.size ? near(visible.filter((e) => !order.includes(e.id))) : [])] // filtre par niveau : ceux qui viennent d'y entrer, à la suite
+    : near(visible)).slice(0, 60);
   const fromMe = !!myPosition();
   box.innerHTML = `<div class="cards-count">${visible.length}<small>resto${visible.length > 1 ? 's' : ''}<br>ici</small></div>` + list.map(({ e, d }) => `
     <button class="card" data-id="${e.id}" type="button">
@@ -661,8 +669,8 @@ function renderCards() {
         ${e.has_drive ? chipHtml('Drive', e.status_drive) : ''}
       </div>
     </button>`).join('');
-  box.scrollLeft = 0;
-  setFocus(list[0]?.e.id || null);
+  box.scrollLeft = kept.length ? left : 0;
+  setFocus(kept.some((e) => e.id === focusId) ? focusId : list[0]?.e.id || null);
 }
 $('#cards').addEventListener('click', (ev) => {
   const c = ev.target.closest('.card');
@@ -849,7 +857,7 @@ function openFeedback() {
       <div class="grow"><h2>Ton avis</h2><div class="sub">Un bug, une idée, une info fausse sur un resto ? Dis-nous tout.</div></div>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
-    <textarea id="fb-text" class="select" rows="6" maxlength="2000" placeholder="Ex. : le Drive du McDo de … est fermé le dimanche" style="width:100%;font-size:16px;resize:vertical"></textarea>
+    <textarea id="fb-text" class="select" rows="6" maxlength="2000" placeholder="Ex. : le drive du McDo de … est fermé le dimanche" style="width:100%;font-size:16px;resize:vertical"></textarea>
     <button type="button" class="btn btn-primary" id="fb-send" style="margin-top:10px">Envoyer</button>
     <p class="muted" style="font-size:12.5px">Ou par e-mail : contact.yadupeuple@gmail.com</p>
     <div id="fb-mine"></div>`);
@@ -1035,7 +1043,7 @@ function openShare(e = null) {
   const url = params ? `${APP_URL}?${params}` : APP_URL;
   const text = e
     ? `${e.name} : y'a du peuple en ce moment ? Regarde l'affluence en direct 👉`
-    : "Y'a du peuple ? L'affluence des fast-foods en direct, salle et Drive 🍔👉";
+    : "Y'a du peuple ? L'affluence des fast-foods en direct, salle et drive 🍔👉";
   const full = `${text} ${url}`;
   const u = encodeURIComponent(url), t = encodeURIComponent(full);
   // [nom, fond, lien, logo officiel]
@@ -1086,7 +1094,7 @@ function serviceBlock(e, service) {
   if (service === 'salle' && !d.isLive && !d.closed && salleDoute(e)) d = { ...d, level: null, info: { ...NO_INFO, label: 'Peut-être fermée' }, line: 'La salle ferme souvent à 22h ou 23h' };
   const hist = detailExtra.get(e.id)?.history?.[service];
   const waitHtml = service === 'drive' && st?.wait && WAIT_INFO[st.wait]
-    ? `<div class="service-wait"><span class="emo">🚗</span>File au Drive : ${WAIT_INFO[st.wait].label}</div>` : '';
+    ? `<div class="service-wait"><span class="emo">🚗</span>File au drive : ${WAIT_INFO[st.wait].label}</div>` : '';
   const histHtml = hist && hist.length && !state.user
     ? `<button type="button" class="hist-lock" data-join>🔒 Derniers signalements (${hist.length}) · crée ton compte pour les voir</button>`
     : hist && hist.length ? `
@@ -1263,10 +1271,10 @@ function routeHtml(e) {
   if (e.has_drive) {
     const w = e.status_drive?.wait && WAIT_INFO[e.status_drive.wait];
     parts.push(w
-      ? `<span class="chip">+ file au Drive : ${w.short} voitures</span>`
-      : `<span class="chip chip-muted">Voitures au Drive : pas d'info récente</span>`);
+      ? `<span class="chip">+ file au drive : ${w.short} voitures</span>`
+      : `<span class="chip chip-muted">Voitures au drive : pas d'info récente</span>`);
   }
-  // « S'y rendre » juste après le trajet (la file du Drive passe en dessous)
+  // « S'y rendre » juste après le trajet (la file du drive passe en dessous)
   parts.splice(d > 150 ? 2 : 1, 0, goHtml(e));
   return `<div class="route">${parts.join('')}</div>`;
 }
@@ -1301,6 +1309,8 @@ function renderDetail(id) {
   const e = state.establishments.get(id);
   if (!e) return;
   const keepScroll = state.sheetView === 'detail' && detailShown === id && !$('#sheet').hidden ? $('#sheet-body').scrollTop : null;
+  const foldKey = (d) => d.className + (d.closest('.service')?.querySelector('.service-name')?.textContent || '');
+  const unfolded = keepScroll === null ? [] : [...document.querySelectorAll('#sheet-body details[open]')].map(foldKey); // horaires ou historique ouverts : ils le restent
   const profile = detailExtra.get(id)?.profile || null;
   const curveLoading = !detailExtra.has(id);
   const calmer = detailExtra.get(id)?.calmer;
@@ -1335,6 +1345,7 @@ function renderDetail(id) {
     <button type="button" class="wrong-info-link" id="btn-wrong-info">Une info est fausse sur ce resto ?</button>
   `;
   openSheet('detail', html);
+  if (unfolded.length) document.querySelectorAll('#sheet-body details').forEach((d) => { if (unfolded.includes(foldKey(d))) d.open = true; });
   if (keepScroll !== null) { $('#sheet-body').scrollTop = keepScroll; requestAnimationFrame(updateScrollHints); }
   detailShown = id;
   $('#btn-close').onclick = closeSheet;
@@ -1370,7 +1381,11 @@ function focusResto(e) {
 let detailBack = null; // { for: id affiché, from: id de la fiche d'origine } (« Plus calme à côté »)
 async function openDetail(id, fromId) {
   const e = state.establishments.get(id);
-  if (!e) return;
+  if (!e) { // resto ajouté depuis la copie gardée sur le téléphone
+    await loadEstablishments().catch(() => {});
+    if (state.establishments.has(id)) openDetail(id, fromId);
+    return;
+  }
   if (!state.user && detailShown !== id) store.set('ydp_views_noacc', String((+store.get('ydp_views_noacc') || 0) + 1));
   if (fromId) detailBack = { for: id, from: fromId };
   else if (detailBack?.for !== id) detailBack = null;
@@ -1476,6 +1491,7 @@ function openServices(e) {
 function farFrom(e) {
   const p = myPosition();
   if (!p || (p.accuracy && p.accuracy > 300)) return null;
+  if (p.t && Date.now() - p.t > 60e3) return null; // GPS arrêté (téléphone resté en veille) : vieille position, la personne est peut-être arrivée
   const d = distanceM(p.lat, p.lng, e.lat, e.lng);
   return d - (p.accuracy || 0) > 150 ? d : null;
 }
@@ -1541,7 +1557,9 @@ function openReport(id, presetService) {
         : `<button class="btn btn-primary" id="btn-send" ${form.level ? '' : 'disabled'}>Envoyer mon signalement</button>`}
       <p class="muted" style="text-align:center;margin-top:10px">Il faut être à moins de 100 m du restaurant.${testPosition() ? ' <b>Position de test active.</b>' : ''}</p>
     `;
+    const y = state.sheetView === 'report' && !error ? $('#sheet-body').scrollTop : 0; // petit écran : choisir le nombre de voitures ne remonte plus tout en haut
     openSheet('report', html);
+    $('#sheet-body').scrollTop = y;
     $('#btn-back').onclick = () => openDetail(id);
     $('#sheet-body').querySelectorAll('[data-service]').forEach((b) => b.onclick = () => { form.service = b.dataset.service; form.wait = null; render(); });
     $('#sheet-body').querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { form.level = b.dataset.level; render(); });
@@ -1602,8 +1620,8 @@ const LEXIQUE = {
 
 const BADGE_NAMES = {
   v1: 'Premier signalement', v10: '5 signalements', v50: '10 signalements', v100: '25 signalements',
-  v250: '50 signalements', v500: '100 signalements', drive10: 'Éclaireur du Drive',
-  explorer: 'Explorateur', explorer10: 'Gastronome', explorer15: 'Cartographe', explorer20: 'Habitué du Drive', resto20: 'Fin gourmet', explorer30: 'Passeport gourmand', tour_zone: 'Tour de la zone', tour_zone6: 'Baroudeur',
+  v250: '50 signalements', v500: '100 signalements', drive10: 'Éclaireur du drive',
+  explorer: 'Explorateur', explorer10: 'Gastronome', explorer15: 'Cartographe', explorer20: 'Habitué du drive', resto20: 'Fin gourmet', explorer30: 'Passeport gourmand', tour_zone: 'Tour de la zone', tour_zone6: 'Baroudeur',
   tour_zone10: 'Voyageur international', testeur: 'Testeur fondateur', ref1: 'Parrain', ref10: 'Ambassadeur',
   ref30: 'Légende du bouche-à-oreille', coup_de_feu: 'Sentinelle', regulier: 'Régulier', regulier8: 'Fidèle', regulier12: 'Inarrêtable', fiable: 'Fiable', oeil_lynx: 'Œil de lynx',
 };
@@ -1809,7 +1827,7 @@ function renderAuth(message = '', mode = 'login', error = '') {
       <li>📍 Signale l'affluence en 2 secondes</li>
       <li>🏅 Gagne des points et des badges</li>
       <li>⭐ Garde tes restos favoris</li>
-      <li>🏆 Grimpe au classement de ta ville</li>
+      <li>🏆 Grimpe au classement</li>
     </ul>` : ''}
     ${error ? `<div class="error-box">${esc(error)}</div>` : ''}
     ${inApp ? `<div class="social-auth">
@@ -2119,9 +2137,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=298`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=299`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=298`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=299`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2181,7 +2199,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=298" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=299" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2255,8 +2273,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=298" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=298) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=299" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=299) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2265,7 +2283,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=298" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=299" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2278,7 +2296,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=298" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=299" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2313,6 +2331,7 @@ async function openCustomize() {
   });
 }
 
+const deMois = (m) => (/^[ao]/.test(m) ? `d'${m}` : `de ${m}`); // d'avril, d'août, d'octobre
 const memberSince = (d) => new Date(d).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
 // Profil public d'un autre joueur (depuis le classement) : aucune info de contact, aucun lieu.
@@ -2373,7 +2392,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=298" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=299" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2424,7 +2443,7 @@ async function renderLeaderboard(body, city = null, scope = 'month') {
     </div>
     <p class="muted" style="font-size:12.5px;margin:2px 0 8px">${scope === 'month'
       ? `Points gagnés en ${month}. Le classement repart de zéro le 1er de chaque mois.`
-      : scope === 'friends' ? `Toi, ton parrain, tes filleuls et les autres filleuls de ton parrain · points de ${month}.`
+      : scope === 'friends' ? `Toi, ton parrain, tes filleuls et les autres filleuls de ton parrain · points ${deMois(month)}.`
       : 'Tous les points gagnés depuis l\'inscription.'}</p>
     <div id="lb-prize"${scope === 'friends' ? ' hidden' : ''}><div class="prize prize-soon"><span class="prize-ico">🎁</span><div><div class="prize-t">Des récompenses arrivent bientôt</div>
       <div class="prize-s">Les meilleurs du classement gagneront des cadeaux offerts par nos restos partenaires. Tes points comptent déjà : continue à signaler !</div></div></div></div>
@@ -2438,7 +2457,7 @@ async function renderLeaderboard(body, city = null, scope = 'month') {
     const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
     const m = MOIS[Number(String(rows[0].mois || '').slice(5, 7)) - 1] || 'le mois dernier';
     const order = [rows[1], rows[0], rows[2]].filter(Boolean);
-    box.innerHTML = `<div class="podium"><div class="podium-t">🏆 Podium de ${m}</div><div class="podium-row">${order.map((r) => `
+    box.innerHTML = `<div class="podium"><div class="podium-t">🏆 Podium ${deMois(m)}</div><div class="podium-row">${order.map((r) => `
       <button type="button" class="pod pod-${r.rang}" data-pseudo="${esc(r.pseudo)}">
         <span class="pod-medal">${['🥇', '🥈', '🥉'][r.rang - 1]}</span>
         <span class="lb-av pod-av">${custom.avatar(r.avatar)}</span>
@@ -2456,7 +2475,7 @@ async function renderLeaderboard(body, city = null, scope = 'month') {
     if (!pz || !box) return;
     const e = pz.establishment_id ? state.establishments.get(pz.establishment_id) : null;
     box.innerHTML = `<div class="prize"><span class="prize-ico">🏆</span><div><div class="prize-t">Lot du mois : ${esc(pz.title)}</div>
-      <div class="prize-s">Pour ${pz.winners > 1 ? `les ${pz.winners} premiers` : 'le n°1'} du classement de ${month}${pz.sponsor_name ? `, offert par <strong>${esc(pz.sponsor_name)}</strong>` : ''}${e ? ' · <button type="button" class="link-btn" id="prize-resto">voir le resto</button>' : ''}</div></div></div>`;
+      <div class="prize-s">Pour ${pz.winners > 1 ? `les ${pz.winners} premiers` : 'le n°1'} du classement ${deMois(month)}${pz.sponsor_name ? `, offert par <strong>${esc(pz.sponsor_name)}</strong>` : ''}${e ? ' · <button type="button" class="link-btn" id="prize-resto">voir le resto</button>' : ''}</div></div></div>`;
     const b = document.querySelector('#prize-resto');
     if (b) b.onclick = () => { closeSheet(); openDetail(e.id); };
   }).catch(() => {});
@@ -2580,7 +2599,7 @@ function settingsHtml(resto = null) {
         <li>⭐ Fiche Pro : badge Partenaire, lien vers votre menu, téléphone</li>
         <li>🎁 Offre du jour sur la carte, même réservée à vos heures creuses</li>
         <li>📊 Vos chiffres : vues, clics, heures de pointe</li>
-        <li>🖨️ Une affiche QR code pour votre caisse ou votre Drive</li>
+        <li>🖨️ Une affiche QR code pour votre caisse ou votre drive</li>
         <li>🏆 Un lot pour votre meilleur signaleur du mois (facultatif)</li>
       </ul>
       <div class="pc-launch">🚀 <strong>Offre de lancement</strong> : 3 mois offerts aux 10 premiers partenaires de chaque ville, avec le badge « Partenaire fondateur », tant qu'ils restent partenaires.</div>
@@ -2641,7 +2660,7 @@ function bindSettings(body, resto = null) {
     $('#delete-box').innerHTML = `<div class="error-box" style="margin-top:10px">Supprimer définitivement ton compte, tes points et tes badges ? Tes signalements restent, de façon anonyme.</div>
       <button class="btn btn-danger" id="btn-delete-yes">Oui, supprimer définitivement</button>`;
     $('#btn-delete-yes').onclick = async () => {
-      const r = await api.deleteMyAccount();
+      const r = await api.deleteMyAccount().catch(() => null);
       if (r?.ok) { await api.signOut(); closeSheet(); toast('Compte supprimé'); }
       else toast('Suppression impossible pour le moment.');
     };
@@ -2668,7 +2687,7 @@ function openPseudo() {
     ev.preventDefault();
     const v = String(new FormData(ev.target).get('pseudo') || '').trim();
     if (v === state.profile?.pseudo) { renderAccount('reglages'); return; }
-    const r = await api.changePseudo(v);
+    const r = await api.changePseudo(v).catch((e) => e.message);
     if (r === 'ok') { toast('Pseudo modifié ✅'); renderAccount('reglages'); }
     else toast(r === 'Pseudo deja pris' ? 'Ce pseudo est déjà pris.' : r === 'Le pseudo doit faire 3 a 20 caracteres' ? 'Le pseudo doit faire de 3 à 20 caractères.' : r);
   };
@@ -2794,7 +2813,7 @@ async function openDashboard() {
     ${(d.today_restos || []).length ? d.today_restos.map((t) => `<div class="adm-row adm-resto"><span><i style="background:${({ calme: '#22C55E', modere: '#EAB308', frequente: '#F97316', tres_frequente: '#EF4444' })[t.last_level] || '#9CA3AF'}"></i>${esc(t.name)}<small>${esc(t.city || '')} · dernier à ${new Date(t.last_at).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')}</small></span><b>${n(t.n)} <em>(Drive ${n(t.drive)})</em></b></div>`).join('') : `<div class="adm-row"><span>Aucun signalement pour l'instant aujourd'hui.</span></div>`}
     ${chart('reports', '📍 Signalements par jour')}
     ${chart('signups', '🙋 Nouveaux comptes par jour')}
-    <div class="section-title">Salle ou Drive (3 semaines)</div>
+    <div class="section-title">Salle ou drive (3 semaines)</div>
     <div class="adm-split"><div style="width:${ps}%;background:#14B8A6"></div><div style="width:${100 - ps}%;background:#0B1F3A"></div></div>
     <div class="adm-axis"><span>🪑 Salle ${n(r.salle_21d)}</span><span>🚗 Drive ${n(r.drive_21d)}</span></div>
     <div class="section-title">🏙️ Villes (3 semaines)</div>
@@ -2872,7 +2891,7 @@ const SLOGANS = [
   'Venu pour manger, pas pour poireauter.',
   "Le parking, c'est pas un camping.",
   "J'ai une pause déjeuner, pas un congé sabbatique.",
-  'Pas venu pour camper au Drive.',
+  'Pas venu pour camper au drive.',
   'Pas besoin de poser un RTT pour un burger.',
 ];
 // Fond bleu jusqu'en bas de l'écran (barre de navigation du téléphone) tant que l'accueil est affiché.
@@ -3366,12 +3385,14 @@ async function start() {
   map.jumpTo(FAR_VIEW); // v217 : plongée toujours depuis la France entière (demande d'Alexis)
   if (!user && !new URLSearchParams(location.search).has('carte')) { perf.welcome = true; showWelcome(); endBoot(); } // écran d'accueil à chaque ouverture tant qu'on n'est pas connecté
   setTimeout(endBoot, 6000); // sécurité : l'écran de démarrage ne reste jamais plus de 6 s
+  const deep = new URLSearchParams(location.search).get('r');
 
   try {
     if (cachedEstablishments()) {
       perf.cached = true; mark('est');
       renderMarkers();
-      loadEstablishments().catch(() => {}); // mise à jour en arrière-plan
+      if (deep && !state.establishments.has(deep)) await loadEstablishments().catch(() => {}); // lien vers un resto ajouté depuis
+      else if (Date.now() - estAt > EST_FRESH || isTester()) loadEstablishments().catch(() => {}); // mise à jour en arrière-plan
     } else {
       await loadEstablishments();
       mark('est');
@@ -3387,7 +3408,6 @@ async function start() {
   if ($('#welcome').hidden && store.get('ydp_tuto')) watchGps();
   else if (navigator.geolocation) gpsPermission().then((s) => { if (s === 'granted') watchGps(); });
   { const p = myPosition() || savedView(); if (p) preloadAround(p.lat, p.lng); }
-  const deep = new URLSearchParams(location.search).get('r');
   if (deep && state.establishments.has(deep)) {
     // Lien partagé vers un resto : on ouvre directement sa fiche.
     introDone = deepLink = true;

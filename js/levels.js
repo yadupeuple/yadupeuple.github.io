@@ -73,7 +73,7 @@ export function ago(min) {
 }
 
 // Le statut « principal » d'un resto pour la pastille de la carte :
-// celui qui a une info en direct d'abord, sinon la salle, sinon le Drive.
+// celui qui a une info en direct d'abord, sinon la salle, sinon le drive.
 export function mainStatus(e) {
   const s = e.has_dine_in ? e.status_salle : null;
   const d = e.has_drive ? e.status_drive : null;
