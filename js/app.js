@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=303';
+import { api, DEMO } from './api.js?v=304';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=303';
+} from './config.js?v=304';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=303';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=303';
-import { BRAND_PATHS } from './brands.js?v=303';
-import { suggestEmail } from './email-check.js?v=303';
+} from './levels.js?v=304';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=304';
+import { BRAND_PATHS } from './brands.js?v=304';
+import { suggestEmail } from './email-check.js?v=304';
 
 // ---------------------------------------------------------------------------
 // État
@@ -190,14 +190,14 @@ const FILTER_LEVELS = [
 const filters = (() => {
   try {
     const f = JSON.parse(store.get('ydp_filters') || '{}');
-    return { brands: new Set(f.brands || []), levels: new Set((f.levels || []).filter((l) => l !== 'aucune')), drive: !!f.drive, highway: !!f.highway };
-  } catch { return { brands: new Set(), levels: new Set(), drive: false, highway: false }; }
+    return { brands: new Set(f.brands || []), levels: new Set((f.levels || []).filter((l) => l !== 'aucune')), open: !!f.open, drive: !!f.drive, highway: !!f.highway };
+  } catch { return { brands: new Set(), levels: new Set(), open: false, drive: false, highway: false }; }
 })();
-const filtersActive = () => filters.brands.size > 0 || filters.levels.size > 0 || filters.drive || filters.highway;
-const clearFilters = () => { filters.brands.clear(); filters.levels.clear(); filters.drive = filters.highway = false; };
+const filtersActive = () => filters.brands.size > 0 || filters.levels.size > 0 || filters.open || filters.drive || filters.highway;
+const clearFilters = () => { filters.brands.clear(); filters.levels.clear(); filters.open = filters.drive = filters.highway = false; };
 function saveFilters() {
-  store.set('ydp_filters', JSON.stringify({ brands: [...filters.brands], levels: [...filters.levels], drive: filters.drive, highway: filters.highway }));
-  const n = filters.brands.size + filters.levels.size + (filters.drive ? 1 : 0) + (filters.highway ? 1 : 0);
+  store.set('ydp_filters', JSON.stringify({ brands: [...filters.brands], levels: [...filters.levels], open: filters.open, drive: filters.drive, highway: filters.highway }));
+  const n = filters.brands.size + filters.levels.size + (filters.open ? 1 : 0) + (filters.drive ? 1 : 0) + (filters.highway ? 1 : 0);
   const badge = $('#filter-badge');
   if (badge) { badge.hidden = !n; badge.textContent = n; }
   $('#btn-filter')?.classList.toggle('on', n > 0);
@@ -225,10 +225,13 @@ function levelKey(e) {
   if (os && !os.open) return 'aucune';
   return describeStatus(mainStatus(e)).level || 'aucune';
 }
+// v304 : « Ouvert maintenant ». Avec « Avec drive », c'est l'heure du drive qui compte ; horaires inconnus = pas montré.
+const openNow = (e) => !!(filters.drive ? svcState(e, 'drive') : restoState(e))?.open;
 function passesFilter(e) {
   if (filters.brands.size && !filters.brands.has(e.brand)) return false;
   if (filters.drive && !e.has_drive) return false;
   if (filters.highway && !e.on_highway) return false;
+  if (filters.open && !openNow(e)) return false;
   if (filters.levels.size && !filters.levels.has(levelKey(e))) return false;
   return true;
 }
@@ -273,8 +276,8 @@ function openFilters() {
       <div class="fchips">${FILTER_LEVELS.map(([k, i]) => `<button type="button" class="fchip ${filters.levels.has(k) ? 'on' : ''}" data-level="${k}"><span class="dot" style="background:${i.color}"></span>${esc(i.label)}</button>`).join('')}</div>
       <div class="section-title">Enseignes</div>
       <div class="fchips">${brands.map((b) => `<button type="button" class="fchip ${filters.brands.has(b) ? 'on' : ''}" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}</div>
-      <div class="section-title">Drive et autoroute</div>
-      <div class="fchips"><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-toggle="drive"><span class="emo">🚗</span>Avec drive</button><button type="button" class="fchip ${filters.highway ? 'on' : ''}" data-toggle="highway"><span class="emo">🛣️</span>Aires d'autoroute</button></div>
+      <div class="section-title">Pratique</div>
+      <div class="fchips"><button type="button" class="fchip ${filters.open ? 'on' : ''}" data-toggle="open"><span class="emo">🕒</span>Ouvert maintenant</button><button type="button" class="fchip ${filters.drive ? 'on' : ''}" data-toggle="drive"><span class="emo">🚗</span>Avec drive</button><button type="button" class="fchip ${filters.highway ? 'on' : ''}" data-toggle="highway"><span class="emo">🛣️</span>Aires d'autoroute</button></div>
       <div class="filter-actions ${filtersActive() ? '' : 'single'}">
         ${filtersActive() ? '<button type="button" class="btn btn-ghost" id="btn-freset">Effacer</button>' : ''}
         <button type="button" class="btn btn-primary" id="btn-fok">${label()}</button>
@@ -2141,9 +2144,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=303`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=304`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=303`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=304`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2203,7 +2206,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=303" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=304" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2277,8 +2280,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=303" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=303) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=304" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=304) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2287,7 +2290,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=303" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=304" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2300,7 +2303,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=303" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=304" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2396,7 +2399,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=303" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=304" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';

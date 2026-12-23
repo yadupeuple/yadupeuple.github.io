@@ -116,13 +116,20 @@ export function theoryLevelAt(h, isoDow) {
   return 'calme';
 }
 
+// Heure de Paris, calculée une fois par minute (v304) : la refaire pour chaque resto figeait l'écran 2 s à chaque filtre touché.
+const PARIS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false });
+let paris = {};
+function parisAt(agoMin = 0) { // -> { day: 0 = dimanche, min: minutes depuis minuit }
+  const t = Math.floor(Date.now() / 60000) - agoMin;
+  if (paris.t !== t) {
+    const p = Object.fromEntries(PARIS.formatToParts(t * 60000).map((x) => [x.type, x.value]));
+    paris = { t, day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), min: (p.hour % 24) * 60 + Number(p.minute) };
+  }
+  return paris;
+}
 export function parisNow() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false,
-  }).formatToParts(new Date());
-  const get = (t) => parts.find((p) => p.type === t)?.value;
-  const days = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
-  return { h: Number(get('hour')) + Number(get('minute')) / 60, dow: days[get('weekday')] };
+  const { day, min } = parisAt();
+  return { h: min / 60, dow: day || 7 };
 }
 
 // Meilleur créneau dans les heures qui restent aujourd'hui (pas de 30 min).
@@ -229,14 +236,6 @@ export function bestTimeFromProfile(profile) {
 // Horaires d'ouverture : hours = 7 listes (0 = dimanche) de plages [début, fin] en minutes.
 // Une fin > 1440 déborde sur le lendemain (fermeture après minuit).
 // ---------------------------------------------------------------------------
-function nowParis(agoMin = 0) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false,
-  }).formatToParts(new Date(Date.now() - agoMin * 60000));
-  const get = (t) => parts.find((p) => p.type === t)?.value;
-  const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { day: days[get('weekday')], min: (Number(get('hour')) % 24) * 60 + Number(get('minute')) };
-}
 export const fmtMin = (m) => {
   m = ((m % 1440) + 1440) % 1440;
   if (m === 0) return 'minuit';
@@ -261,7 +260,7 @@ function openUntil(end, min) {
 // -> { open: bool, label: 'Ouvert · ferme à 23h' | 'Fermé · ouvre à 11h' | … } ou null si horaires inconnus
 export function openState(hours, agoMin = 0) {
   if (!Array.isArray(hours) || hours.length !== 7) return null;
-  const { day, min } = nowParis(agoMin);
+  const { day, min } = parisAt(agoMin);
   const prev = (day + 6) % 7;
   // Plage d'hier qui déborde après minuit
   for (const [a, b] of hours[prev] || []) {
