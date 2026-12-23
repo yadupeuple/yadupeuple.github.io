@@ -131,8 +131,8 @@
     window.addEventListener('load', function () {
       setTimeout(function () {
         if (navigator.connection && navigator.connection.saveData) return;
-        ['./', 'css/app.css?v=299', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=299', 'js/api.js?v=299', 'js/config.js?v=299',
-          'js/levels.js?v=299', 'js/mapstyle.js?v=299', 'js/brands.js?v=299', 'js/email-check.js?v=299', 'js/demo.js?v=299', 'js/demo-data.js?v=299',
+        ['./', 'css/app.css?v=300', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=300', 'js/api.js?v=300', 'js/config.js?v=300',
+          'js/levels.js?v=300', 'js/mapstyle.js?v=300', 'js/brands.js?v=300', 'js/email-check.js?v=300', 'js/demo.js?v=300', 'js/demo-data.js?v=300',
           'vendor/maplibre-gl.js'].forEach(function (u) { fetch(u, { priority: 'low' }).catch(function () {}); });
       }, 300);
     });
@@ -140,6 +140,6 @@
     document.querySelectorAll('[data-ev]').forEach(function (l) { l.addEventListener('click', function () { if (window.ydpEvent) window.ydpEvent(l.dataset.ev); }); });
   })();
 </script>
-<script src="js/stats.js?v=299" defer></script>
+<script src="js/stats.js?v=300" defer></script>
 </body>
 </html>

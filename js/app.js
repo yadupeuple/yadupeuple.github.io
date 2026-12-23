@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=299';
+import { api, DEMO } from './api.js?v=300';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=299';
+} from './config.js?v=300';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=299';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=299';
-import { BRAND_PATHS } from './brands.js?v=299';
-import { suggestEmail } from './email-check.js?v=299';
+} from './levels.js?v=300';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=300';
+import { BRAND_PATHS } from './brands.js?v=300';
+import { suggestEmail } from './email-check.js?v=300';
 
 // ---------------------------------------------------------------------------
 // État
@@ -2137,9 +2137,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=299`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=300`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=299`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=300`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2199,7 +2199,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=299" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=300" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2273,8 +2273,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=299" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=299) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=300" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=300) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2283,7 +2283,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=299" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=300" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2296,7 +2296,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=299" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=300" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2392,7 +2392,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=299" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=300" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -3187,7 +3187,7 @@ function maybeJoin() {
   $('#join-go').onclick = () => { el.remove(); openAccount('', null, 'signup'); };
   track('bandeau-testeur');
 }
-setTimeout(() => { const tick = () => { maybeJoin(); maybeShortcut(); }; tick(); setInterval(tick, 8000); }, 12000);
+setTimeout(() => { const tick = () => { maybeJoin(); maybePushLost(); maybeShortcut(); }; tick(); setInterval(tick, 8000); }, 12000);
 
 // ---------------------------------------------------------------------------
 // Alertes « c'est calme » sur les favoris (notifications push, 18/11/2026)
@@ -3216,14 +3216,57 @@ function pushCardHtml() {
     <button type="button" class="btn btn-ghost" id="btn-push-test" hidden style="margin-top:8px">📳 M'envoyer une notification test</button>
   </div>`;
 }
-// Alertes (27/11/2026) : si ce téléphone est abonné (permission accordée), on renvoie son abonnement au serveur à chaque connexion.
-// Utile après une réinstallation de l'appli : sinon le serveur garde un ancien abonnement qui ne mène plus nulle part.
+// Abonne ce téléphone (ou retrouve son abonnement) et le donne au serveur. ydp_push_on = « ici, les alertes doivent marcher ».
+async function subscribePush() {
+  const key = await api.pushPublicKey();
+  if (!key) throw new Error('Alertes pas encore disponibles, réessaie plus tard.');
+  const reg = await navigator.serviceWorker.ready;
+  const opts = { userVisibleOnly: true, applicationServerKey: b64ToUint8(key) };
+  let s = await reg.pushManager.getSubscription();
+  if (!s) {
+    try { s = await reg.pushManager.subscribe(opts); }
+    catch (e1) { await new Promise((r) => setTimeout(r, 1500)); s = await reg.pushManager.subscribe(opts).catch(() => { throw e1; }); } // 2e essai : l'erreur est souvent passagère
+  }
+  const r = await api.savePushSubscription(s.toJSON());
+  if (r && r.ok === false) throw new Error('Impossible d\'activer les alertes.');
+  store.set('ydp_push_on', '1');
+}
+async function enablePush() {
+  try {
+    if (await Notification.requestPermission() !== 'granted') { toast('Notifications refusées'); return; }
+    await subscribePush();
+    toast('Alertes activées 🔔');
+  } catch (err) {
+    const m = String(err?.message || '');
+    toast(/push service|registration failed|AbortError/i.test(m) || err?.name === 'AbortError'
+      ? `Ton téléphone n'arrive pas à joindre le service de notifications ${isIos() ? "d'Apple" : 'de Google'}. Redémarre-le, puis réessaie.`
+      : (m || 'Impossible d\'activer les alertes.'), 6000);
+  }
+}
+// À chaque connexion (27/11/2026) : redonne l'abonnement au serveur, qui sinon garde un ancien abonnement qui ne mène plus nulle part.
+// 23/12/2026 : si le téléphone l'a perdu alors que les notifications sont encore autorisées, on le refait sans rien demander.
 async function syncPushSubscription() {
   try {
     if (DEMO || !state.user || !pushSupported() || Notification.permission !== 'granted') return;
-    const s = await pushSub();
-    if (s) await api.savePushSubscription(s.toJSON());
+    if (store.get('ydp_push_on') || await pushSub()) await subscribePush();
   } catch {}
+}
+// Autorisation retirée par le téléphone (appli peu ouverte, raccourci réinstallé) : on le dit, au plus une fois par semaine.
+let pushLostShown = false;
+function maybePushLost() {
+  if (pushLostShown || DEMO || !state.user || !introDone || state.sheetView || popupOpen()) return;
+  if (!store.get('ydp_push_on') || !pushSupported() || Notification.permission !== 'default') return;
+  if (Date.now() - (+store.get('ydp_push_lost_t') || 0) < 7 * 864e5) return;
+  pushLostShown = true;
+  store.set('ydp_push_lost_t', String(Date.now()));
+  const el = document.createElement('div');
+  el.id = 'nudge'; el.className = 'nudge';
+  el.innerHTML = `<div class="nudge-t"><b>🔕 Tes alertes se sont coupées</b><span>L'autorisation a sauté</span></div>
+    <button class="btn btn-primary" id="push-go">Réactiver</button>
+    <button class="nudge-x" id="push-x" aria-label="Fermer">✕</button>`;
+  document.body.appendChild(el);
+  $('#push-x').onclick = () => el.remove();
+  $('#push-go').onclick = () => { el.remove(); enablePush(); };
 }
 async function bindPushCard(body) {
   const btn = $('#btn-push', body); if (!btn) return;
@@ -3241,45 +3284,23 @@ async function bindPushCard(body) {
   const test = $('#btn-push-test', body);
   if (test) test.onclick = async () => {
     test.disabled = true;
+    const label = test.textContent; test.textContent = 'Envoi…'; // jusqu'à 10 s juste après l'activation
     try {
       const s = await pushSub().catch(() => null);
       if (s) await api.savePushSubscription(s.toJSON()).catch(() => {}); // remet ce téléphone à jour côté serveur avant le test
       const r = await api.pushTest(s?.endpoint);
       toast(r?.message || (r?.ok ? 'Notification envoyée' : 'Envoi impossible'), 4500);
     } catch (err) { toast(err.message || 'Envoi impossible'); }
-    test.disabled = false;
+    test.textContent = label; test.disabled = false;
   };
   btn.onclick = async () => {
     btn.disabled = true;
-    try {
-      if (btn.dataset.on) {
-        const s = await pushSub();
-        if (s) { await api.deletePushSubscription(s.endpoint).catch(() => {}); await s.unsubscribe().catch(() => {}); }
-        toast('Alertes désactivées');
-      } else {
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') { toast('Notifications refusées'); }
-        else {
-          const key = await api.pushPublicKey();
-          if (!key) throw new Error('Alertes pas encore disponibles, réessaie plus tard.');
-          const reg = await navigator.serviceWorker.ready;
-          const opts = { userVisibleOnly: true, applicationServerKey: b64ToUint8(key) };
-          let s = await reg.pushManager.getSubscription();
-          if (!s) {
-            try { s = await reg.pushManager.subscribe(opts); }
-            catch (e1) { await new Promise((r) => setTimeout(r, 1500)); s = await reg.pushManager.subscribe(opts).catch(() => { throw e1; }); } // 2e essai : l'erreur est souvent passagère
-          }
-          const r = await api.savePushSubscription(s.toJSON());
-          if (r && r.ok === false) throw new Error('Impossible d\'activer les alertes.');
-          toast('Alertes activées 🔔');
-        }
-      }
-    } catch (err) {
-      const m = String(err?.message || '');
-      toast(/push service|registration failed|AbortError/i.test(m) || err?.name === 'AbortError'
-        ? `Ton téléphone n'arrive pas à joindre le service de notifications ${isIos() ? "d'Apple" : 'de Google'}. Redémarre-le, puis réessaie.`
-        : (m || 'Impossible d\'activer les alertes.'), 6000);
-    }
+    if (btn.dataset.on) {
+      store.set('ydp_push_on', null);
+      const s = await pushSub().catch(() => null);
+      if (s) { await api.deletePushSubscription(s.endpoint).catch(() => {}); await s.unsubscribe().catch(() => {}); }
+      toast('Alertes désactivées');
+    } else await enablePush();
     paint();
   };
   paint();
