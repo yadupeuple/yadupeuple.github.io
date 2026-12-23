@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=304';
-import { createDemoApi } from './demo.js?v=304';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=305';
+import { createDemoApi } from './demo.js?v=305';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -135,6 +135,7 @@ function createSupabaseApi() {
     },
     statusesInBox: (s, w, n, e) => rpc('get_statuses_in_box', { p_south: s, p_west: w, p_north: n, p_east: e }),
     highwayStatuses: () => rpc('get_highway_statuses'),
+    allStatuses: () => rpc('get_all_statuses'),
     nearby: (lat, lng, radius = 5000, limit = 50) =>
       rpc('get_nearby_establishments', { p_lat: lat, p_lng: lng, p_radius_m: radius, p_limit: limit }),
     search: (q, lat = null, lng = null) =>
