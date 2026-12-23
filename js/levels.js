@@ -81,6 +81,7 @@ export function mainStatus(e) {
   if (live(s) && live(d)) return levelInfo(s.level).rank >= levelInfo(d.level).rank ? s : d;
   if (live(s)) return s;
   if (live(d)) return d;
+  if (s?.state === 'ferme' && d && d.state !== 'ferme') return d; // salle fermée, drive encore ouvert (v296)
   return s || d || null;
 }
 
@@ -242,6 +243,21 @@ export const fmtMin = (m) => {
   const h = Math.floor(m / 60), mm = m % 60;
   return `${h}h${mm ? String(mm).padStart(2, '0') : ''}`;
 };
+// Vraie heure de fermeture : une plage collée à minuit continue le lendemain (drive ouvert 24 h/24). Infinity = jamais fermé.
+function closingAt(hours, day, b) {
+  let end = b;
+  for (let n = 1; end === 1440 * n; n++) {
+    if (n > 6) return Infinity;
+    const next = (hours[(day + n) % 7] || []).find(([a]) => a === 0);
+    if (!next) break;
+    end += next[1];
+  }
+  return end;
+}
+function openUntil(end, min) {
+  const left = end - min;
+  return { open: true, closesSoon: left <= 30, label: left === Infinity ? 'Ouvert 24h/24' : left >= 1440 ? 'Ouvert' : `Ouvert · ferme à ${fmtMin(end)}` };
+}
 // -> { open: bool, label: 'Ouvert · ferme à 23h' | 'Fermé · ouvre à 11h' | … } ou null si horaires inconnus
 export function openState(hours, agoMin = 0) {
   if (!Array.isArray(hours) || hours.length !== 7) return null;
@@ -249,10 +265,10 @@ export function openState(hours, agoMin = 0) {
   const prev = (day + 6) % 7;
   // Plage d'hier qui déborde après minuit
   for (const [a, b] of hours[prev] || []) {
-    if (b > 1440 && min < b - 1440) return { open: true, closesSoon: b - 1440 - min <= 30, label: `Ouvert · ferme à ${fmtMin(b)}` };
+    if (b > 1440 && min < b - 1440) return openUntil(b - 1440, min);
   }
   for (const [a, b] of hours[day] || []) {
-    if (min >= a && min < b) return { open: true, closesSoon: b - min <= 30, label: `Ouvert · ferme à ${fmtMin(b)}` };
+    if (min >= a && min < b) return openUntil(closingAt(hours, day, b), min);
   }
   // Prochaine ouverture
   for (const [a] of hours[day] || []) if (a > min) return { open: false, label: `Fermé · ouvre à ${fmtMin(a)}` };
@@ -268,6 +284,6 @@ export function hoursLines(hours) {
   const names = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
   return [1, 2, 3, 4, 5, 6, 0].map((d, i) => ({
     day: d, name: names[i],
-    text: (hours[d] || []).length ? hours[d].map(([a, b]) => `${fmtMin(a)} – ${fmtMin(b)}`).join(', ') : 'Fermé',
+    text: (hours[d] || []).length ? hours[d].map(([a, b]) => (b - a === 1440 ? '24h/24' : `${fmtMin(a)} – ${fmtMin(b)}`)).join(', ') : 'Fermé',
   }));
 }

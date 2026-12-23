@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=295';
-import { createDemoApi } from './demo.js?v=295';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=296';
+import { createDemoApi } from './demo.js?v=296';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -146,12 +146,18 @@ function createSupabaseApi() {
       return error ? [] : data;
     },
     setCustomization: (kind, code) => rpc('set_customization', { p_kind: kind, p_code: code }),
+    // hours = la salle (ou le resto entier si on ne sait pas mieux) ; drive = le drive, seulement quand on connaît son horaire à lui (v296).
     async openingHours() {
-      const out = {};
-      const page = (from) => sb.from('opening_hours').select('establishment_id,hours').order('establishment_id').range(from, from + 999)
+      const hours = {}, drive = {};
+      const page = (from) => sb.from('opening_hours').select('establishment_id,hours,drive_hours').order('establishment_id').range(from, from + 999)
         .then(({ data, error }) => { if (error || !data) throw new Error('hours'); return data; });
-      try { for (const r of await pagesInParallel(page)) out[r.establishment_id] = r.hours; } catch {}
-      return out;
+      try {
+        for (const r of await pagesInParallel(page)) {
+          hours[r.establishment_id] = r.hours;
+          if (r.drive_hours) drive[r.establishment_id] = r.drive_hours;
+        }
+      } catch {}
+      return { hours, drive };
     },
     // Courbe d'affluence habituelle (Google Maps) : 168 valeurs, jour 0 = dimanche. null si absente.
     async popularTimes(id) {

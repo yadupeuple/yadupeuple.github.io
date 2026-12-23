@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=295';
+import { api, DEMO } from './api.js?v=296';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=295';
+} from './config.js?v=296';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=295';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=295';
-import { BRAND_PATHS } from './brands.js?v=295';
-import { suggestEmail } from './email-check.js?v=295';
+} from './levels.js?v=296';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=296';
+import { BRAND_PATHS } from './brands.js?v=296';
+import { suggestEmail } from './email-check.js?v=296';
 
 // ---------------------------------------------------------------------------
 // État
@@ -26,6 +26,8 @@ const state = {
   selectedId: null,
   gps: null,                 // { lat, lng, accuracy }
   sheetView: null,
+  hours: {},                 // id -> horaires de la salle (ou du resto entier)
+  driveHours: {},            // id -> horaires du drive, quand on les connaît
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -199,9 +201,20 @@ function saveFilters() {
   if (badge) { badge.hidden = !n; badge.textContent = n; }
   $('#btn-filter')?.classList.toggle('on', n > 0);
 }
+// ---------- Ouvert ou fermé ? (v296 : salle et drive séparés quand on connaît l'horaire du drive) ----------
+const knownDrive = (e) => !!(e.has_drive && state.driveHours?.[e.id]);
+const svcState = (e, service) => openState(service === 'drive' && knownDrive(e) ? state.driveHours[e.id] : state.hours?.[e.id]);
+// Le resto est ouvert si la salle OU le drive l'est ; by = 'drive' quand il n'y a plus que le drive.
+function restoState(e) {
+  const salle = openState(state.hours?.[e.id]);
+  if (!knownDrive(e)) return salle;
+  const drive = svcState(e, 'drive');
+  if (!e.has_dine_in) return drive;
+  return !salle?.open && drive?.open ? { ...drive, by: 'drive' } : salle;
+}
 // Niveau affiché pour le resto (même règle que la pastille : fermé ou sans info = « aucune »).
 function levelKey(e) {
-  const os = openState(state.hours?.[e.id]);
+  const os = restoState(e);
   if (os && !os.open) return 'aucune';
   return describeStatus(mainStatus(e)).level || 'aucune';
 }
@@ -282,7 +295,7 @@ function openFilters() {
 
 function pillHtml(e) {
   // Une seule pastille : la couleur du service le plus chargé (salle ou Drive), détail dans la fiche.
-  const os = openState(state.hours?.[e.id]);
+  const os = restoState(e);
   if (os && !os.open) return `<span class="dot" style="background:#9CA3AF"></span>${esc(brandShort(e))}`;
   const d = describeStatus(mainStatus(e));
   const live = d.isLive ? ' live' : '';
@@ -303,7 +316,7 @@ function makeMarker(e) {
 }
 function paintMarker(e, m) {
   m.el.innerHTML = pillHtml(e);
-  const os = openState(state.hours?.[e.id]);
+  const os = restoState(e);
   m.el.classList.toggle('closed', !!(os && !os.open));
   m.el.classList.toggle('selected', state.selectedId === e.id);
   m.el.classList.toggle('focus', focusId === e.id);
@@ -506,19 +519,21 @@ function cachedEstablishments() {
     if (!c || Date.now() - c.t > 24 * 3600e3 || !Array.isArray(c.rows)) return false;
     for (const a of c.rows) { const r = {}; EST_FIELDS.forEach((f, i) => { r[f] = a[i]; }); state.establishments.set(r.id, r); }
     if (c.hours) state.hours = c.hours;
+    if (c.drive) state.driveHours = c.drive;
     return state.establishments.size > 0;
   } catch { return false; }
 }
 async function loadEstablishments() {
-  const [rows, hours] = await Promise.all([
+  const [rows, oh] = await Promise.all([
     api.listEstablishments(),
     api.openingHours ? api.openingHours().catch(() => ({})) : {},
   ]);
-  state.hours = hours || {};
+  state.hours = oh?.hours || {};
+  state.driveHours = oh?.drive || {};
   const ids = new Set(rows.map((r) => r.id));
   for (const id of [...state.establishments.keys()]) if (!ids.has(id)) { state.markers.get(id)?.marker.remove(); state.markers.delete(id); state.establishments.delete(id); }
   for (const r of rows) state.establishments.set(r.id, { ...state.establishments.get(r.id), ...r });
-  if (!DEMO) try { localStorage.setItem(EST_CACHE, JSON.stringify({ t: Date.now(), rows: rows.map((r) => EST_FIELDS.map((f) => r[f])), hours: state.hours })); } catch {}
+  if (!DEMO) try { localStorage.setItem(EST_CACHE, JSON.stringify({ t: Date.now(), rows: rows.map((r) => EST_FIELDS.map((f) => r[f])), hours: state.hours, drive: state.driveHours })); } catch {}
   renderMarkers();
   renderCards();
 }
@@ -606,10 +621,10 @@ function chipHtml(label, st) {
 // v288 : 24, 25, 31 décembre et 1er janvier. La base ne connaît que les horaires d'une semaine normale : on prévient au lieu d'afficher « Ouvert ».
 const jourFete = () => /-(12-24|12-25|12-31|01-01)$/.test(parisDay());
 function openLabelHtml(e) {
-  const os = openState(state.hours?.[e.id]);
+  const os = restoState(e);
   if (!os) return '';
   if (os.open && jourFete()) return ' · <span class="os-soon">🕒 À vérifier</span>';
-  return ` · <span class="${os.open ? (os.closesSoon ? 'os-soon' : 'os-open') : 'os-closed'}">${os.open ? (os.closesSoon ? 'Ferme bientôt' : 'Ouvert') : 'Fermé'}</span>`;
+  return ` · <span class="${os.open ? (os.closesSoon ? 'os-soon' : 'os-open') : 'os-closed'}">${os.open ? (os.by === 'drive' ? (os.closesSoon ? 'Drive ferme bientôt' : 'Drive ouvert') : os.closesSoon ? 'Ferme bientôt' : 'Ouvert') : 'Fermé'}</span>`;
 }
 function renderCards() {
   const box = $('#cards');
@@ -928,12 +943,14 @@ function openReply(x) {
 }
 // « Une info est fausse ? » depuis une fiche : arrive dans les avis (table feedback) avec le resto en contexte.
 // Pas besoin de compte. Rien n'est corrigé tout seul : Alexis vérifie puis corrige dans la base.
-function openWrongInfo(id) {
+function openWrongInfo(id, first = null) {
   const e = state.establishments.get(id);
   if (!e) return;
   const opts = [
-    ['hours', '🕒', 'Les horaires sont faux'],
-    e.has_drive ? ['nodrive', '🚗', "Il n'y a pas de Drive"] : ['drive', '🚗', 'Il y a un Drive'],
+    ...(e.has_drive && e.has_dine_in
+      ? [['hours', '🕒', 'Horaires de la salle faux'], ['hours_drive', '🕒', 'Horaires du drive faux']]
+      : [['hours', '🕒', 'Les horaires sont faux']]),
+    e.has_drive ? ['nodrive', '🚗', "Il n'y a pas de drive"] : ['drive', '🚗', 'Il y a un drive'],
     ['closed', '🔒', 'Fermé définitivement'],
     ['place', '📍', 'Mal placé sur la carte'],
     ['name', '✏️', 'Nom ou adresse faux'],
@@ -946,7 +963,7 @@ function openWrongInfo(id) {
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
     <div class="wi-opts">${opts.map(([k, emo, label]) => `<button type="button" class="wi-opt" data-k="${k}"><span class="emo emo-flat">${emo}</span>${esc(label)}</button>`).join('')}</div>
-    <textarea id="wi-text" class="select" rows="3" maxlength="500" placeholder="Précise si tu veux (facultatif). Ex. : ouvert jusqu'à 1 h le samedi"></textarea>
+    <textarea id="wi-text" class="select" rows="3" maxlength="500" placeholder="Précise si tu veux. Ex. : drive ouvert jusqu'à 1 h du matin, 2 h le samedi"></textarea>
     <button type="button" class="btn btn-primary" id="wi-send" disabled>Envoyer</button>
     <p class="muted wi-note">Merci ! On vérifie puis on corrige pour tout le monde.</p>`);
   $('#btn-close').onclick = () => renderDetail(id); // retour à la fiche sans recompter une vue partenaire
@@ -955,6 +972,7 @@ function openWrongInfo(id) {
     document.querySelectorAll('#sheet-body .wi-opt').forEach((x) => x.classList.toggle('on', x === b));
     $('#wi-send').disabled = false;
   });
+  if (first) document.querySelector(`#sheet-body .wi-opt[data-k="${first}"]`)?.click();
   $('#wi-send').onclick = async () => {
     const btn = $('#wi-send');
     const opt = opts.find((o) => o[0] === pick);
@@ -1164,17 +1182,26 @@ function curveHtml(e, profile, loading = false) {
     </div>`;
 }
 
+const osClass = (os) => (os.open ? (os.closesSoon ? 'os-soon' : 'os-open') : 'os-closed');
 function hoursHtml(e) {
   const h = state.hours?.[e.id];
   const os = openState(h);
   if (!os) return '';
   const fete = jourFete();
+  const both = knownDrive(e) && e.has_dine_in; // deux horaires : une colonne pour la salle, une pour le drive
   const today = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long' }).format(new Date());
-  const rows = hoursLines(h).map((l) =>
-    `<li class="${l.name.toLowerCase() === today ? 'today' : ''}"><span>${l.name}</span><span>${esc(l.text)}</span></li>`).join('');
-  return `<details class="hours">
-    <summary class="${fete ? 'os-soon' : os.open ? (os.closesSoon ? 'os-soon' : 'os-open') : 'os-closed'}">${fete ? '🕒 Jour de fête : horaires à vérifier' : esc(os.label)}</summary>
-    <ul>${rows}</ul>
+  const lines = hoursLines(both || !knownDrive(e) ? h : state.driveHours[e.id]);
+  const dLines = both ? hoursLines(state.driveHours[e.id]) : [];
+  const rows = lines.map((l, k) =>
+    `<li class="${l.name.toLowerCase() === today ? 'today' : ''}"><span>${l.name}</span><span>${esc(l.text)}</span>${both ? `<span>${esc(dLines[k].text)}</span>` : ''}</li>`).join('');
+  const main = both ? null : restoState(e);
+  const label = fete ? '<span class="os-soon">🕒 Jour de fête : horaires à vérifier</span>'
+    : both ? `<span class="hours-two"><span><b>Salle</b> <span class="${osClass(os)}">${esc(os.label.replace('ouvre demain à', 'ouvre à'))}</span></span><span><b>Drive</b> <span class="${osClass(svcState(e, 'drive'))}">${esc(svcState(e, 'drive').label.replace('ouvre demain à', 'ouvre à'))}</span></span></span>`
+    : `<span class="${osClass(main)}">${esc(main.label)}</span>`;
+  return `<details class="hours${both ? ' hours-both' : ''}">
+    <summary>${label}</summary>
+    <ul>${both ? '<li class="hours-head"><span></span><span>Salle</span><span>Drive</span></li>' : ''}${rows}</ul>
+    ${e.has_drive && e.has_dine_in && !both ? '<button type="button" class="hours-ask" data-ask-drive>Le drive a un autre horaire ? Dis-le-nous</button>' : ''}
   </details>`;
 }
 
@@ -1293,7 +1320,7 @@ function renderDetail(id) {
       ? (driveMaybeOpen(e)
         ? `<button class="btn btn-primary" id="btn-report">Drive encore ouvert ? Je le signale</button>`
         : `<button class="btn btn-primary btn-closed" id="btn-report" disabled>Fermé : signalement impossible</button>`)
-      : `<button class="btn btn-primary" id="btn-report">J'y suis : je signale l'affluence</button>`}</div>
+      : `<button class="btn btn-primary" id="btn-report">J'y suis : je signale ${e.has_dine_in && e.has_drive && openServices(e).length === 1 ? (openServices(e)[0] === 'drive' ? 'le drive' : 'la salle') : "l'affluence"}</button>`}</div>
     <button type="button" class="wrong-info-link" id="btn-wrong-info">Une info est fausse sur ce resto ?</button>
   `;
   openSheet('detail', html);
@@ -1302,6 +1329,7 @@ function renderDetail(id) {
   $('#btn-close').onclick = closeSheet;
   $('#btn-report').onclick = () => openReport(id);
   $('#btn-wrong-info').onclick = () => openWrongInfo(id);
+  const ask = document.querySelector('#sheet-body [data-ask-drive]'); if (ask) ask.onclick = () => openWrongInfo(id, 'hours_drive');
   document.querySelectorAll('#sheet-body [data-join]').forEach((b) => b.onclick = () => openAccount('', null, 'signup'));
   const jx = $('#join-card-x'); if (jx) jx.onclick = () => { store.set('ydp_joincard_x', String(Date.now())); $('#join-card')?.remove(); };
   const bc = $('#btn-calmer'); if (bc) bc.onclick = () => openDetail(calmer.id, id);
@@ -1416,14 +1444,21 @@ function isClosedNow(e) {
   const st = [e.has_dine_in && e.status_salle, e.has_drive && e.status_drive].filter(Boolean);
   if (st.length && st.every((x) => x.state === 'ferme')) return true;
   if (st.some((x) => x.state && x.state !== 'ferme')) return false;
-  return openState(state.hours?.[e.id])?.open === false;
+  return restoState(e)?.open === false;
 }
 
 // v294 : le drive ferme souvent plus tard que la salle, et nos horaires sont ceux de la salle. Jusqu'à 6 h après la
 // fermeture, une personne sur place peut donc signaler le drive (la base applique la même règle : fonction drive_late,
 // réglage drive_late_hours).
 const DRIVE_LATE_MIN = 6 * 60;
-const driveMaybeOpen = (e) => !!e.has_drive && openState(state.hours?.[e.id])?.open === false && openState(state.hours?.[e.id], DRIVE_LATE_MIN)?.open === true;
+const driveMaybeOpen = (e) => !!e.has_drive && !knownDrive(e) && openState(state.hours?.[e.id])?.open === false && openState(state.hours?.[e.id], DRIVE_LATE_MIN)?.open === true;
+
+// Services ouverts en ce moment, donc signalables (ex. à 23 h 30 : seulement le drive).
+function openServices(e) {
+  const all = [e.has_dine_in && 'salle', e.has_drive && 'drive'].filter(Boolean);
+  const now = all.filter((s) => svcState(e, s)?.open !== false || (s === 'drive' && driveMaybeOpen(e)));
+  return now.length ? now : all; // horaires inconnus ou périmés sur ce téléphone : la base décide
+}
 
 // Distance au resto, seulement si on est sûr que la personne n'est pas sur place (sinon null).
 function farFrom(e) {
@@ -1455,7 +1490,7 @@ function openReport(id, presetService) {
   const late = driveMaybeOpen(e);
   if (isClosedNow(e) && !late) { toast('Ce restaurant est fermé en ce moment : signalement impossible.'); return; }
   if (!state.user) { openAccount('Crée un compte (gratuit) pour signaler et gagner des points.', () => openReport(id, presetService)); return; }
-  const services = late ? ['drive'] : [e.has_dine_in && 'salle', e.has_drive && 'drive'].filter(Boolean);
+  const services = openServices(e);
   const form = { service: services.includes(presetService) ? presetService : services[0], level: null, wait: null, far: false, busy: false };
   if (!testPosition()) watchGps(); // le GPS chauffe pendant qu'on choisit le niveau
   track('signaler-ouvert');
@@ -1564,8 +1599,7 @@ const BADGE_NAMES = {
 function showReportResult(id, res, service) {
   // v294 : « Et au drive ? » dans la foulée (la base donne 5 points au 2e signalement du même resto dans la journée)
   const e = state.establishments.get(id);
-  const other = res.window_pos !== 1 || !e || driveMaybeOpen(e) ? null
-    : service === 'salle' && e.has_drive ? 'drive' : service === 'drive' && e.has_dine_in ? 'salle' : null;
+  const other = res.window_pos === 1 && e ? openServices(e).find((s) => s !== service) || null : null;
   const inApp = inAppName();
   const html = `
     <div class="result">
@@ -2073,9 +2107,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=295`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=296`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=295`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=296`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2135,7 +2169,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=295" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=296" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2209,8 +2243,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=295" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=295) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=296" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=296) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2219,7 +2253,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=295" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=296" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2232,7 +2266,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=295" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=296" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2327,7 +2361,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=295" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=296" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -3053,7 +3087,7 @@ function maybeNudge() {
     if (Math.abs(e.lat - p.lat) > dLat || Math.abs(e.lng - p.lng) > dLng) return;
     const d = distanceM(p.lat, p.lng, e.lat, e.lng);
     if (d > NUDGE_M || (best && d >= best.d)) return;
-    if (openState(state.hours?.[e.id])?.open === false && !driveMaybeOpen(e)) return;
+    if (restoState(e)?.open === false && !driveMaybeOpen(e)) return;
     best = { e, d };
   });
   if (!best) return;

@@ -946,3 +946,12 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .rep-mine { margin: 12px 0 10px; padding: 9px 11px; border-radius: 12px; background: #F1F5F9; color: #475569; font-size: 13.5px; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
 .rep-mine small { display: block; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
 .rep-text { margin: 0 0 16px; font-size: 16px; line-height: 1.45; font-weight: 600; color: var(--navy); text-align: left; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* v296 : horaires de la salle et du drive côte à côte */
+.hours-two { display: inline-grid; gap: 2px; }
+.hours-two > span { display: grid; grid-template-columns: 44px 1fr; }
+.hours-two b { color: var(--ink); }
+.hours-both ul { grid-template-columns: max-content max-content max-content; }
+.hours-both li > span:nth-child(2) { font-variant-numeric: tabular-nums; }
+.hours-both .hours-head > span { font-weight: 800; color: var(--muted); }
+.hours-ask { display: block; margin-top: 8px; text-align: left; padding: 0; border: 0; background: none; color: var(--teal-dark); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
