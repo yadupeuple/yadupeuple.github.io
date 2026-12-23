@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=294';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=295';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand))
   .map((e) => ({ ...e, on_highway: /\bAire de\b/.test(e.name) }));
@@ -8,7 +8,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=294';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=295';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,6 +46,12 @@ function withStatus(e, lat, lng) {
     status_drive: e.has_drive ? fakeStatus(e.id, 'drive') : null,
   };
 }
+
+const demoFeedback = [
+  { id: 1, created_at: new Date().toISOString(), pseudo: 'DriveMaster', message: 'Le bouton Signaler est un peu caché quand la carte est zoomée.', context: 'fiche', can_reply: true },
+  { id: 2, created_at: new Date(Date.now() - 864e5).toISOString(), pseudo: 'Testeur57', message: 'Top l\'appli ! Il manque le Burger King de Woippy.', context: 'reglages', can_reply: true, reply: 'Merci, il est ajouté !', replied_at: new Date(Date.now() - 36e5).toISOString(), reply_read_at: new Date().toISOString() },
+  { id: 3, created_at: new Date(Date.now() - 2 * 864e5).toISOString(), pseudo: 'sans compte', message: 'Très pratique.', context: 'reglages', can_reply: false },
+];
 
 export function createDemoApi() {
   let user = null;
@@ -326,6 +332,9 @@ export function createDemoApi() {
     // Partenaire fictif (démo) ; ajouter &resto à l'adresse pour voir l'espace du restaurateur.
     // Lot du mois fictif en démo.
     async submitFeedback(m) { await wait(); return (m || '').trim().length < 3 ? { ok: false, message: 'Écris quelques mots 🙂' } : { ok: true, message: 'Merci, ton avis est bien arrivé ! (démo)' }; },
+    async replyFeedback(id, reply) { await wait(); const x = demoFeedback.find((y) => y.id === id); if (x) Object.assign(x, { reply, replied_at: new Date().toISOString(), reply_read_at: null }); return { ok: true, message: 'Réponse envoyée. (démo)' }; },
+    async myFeedback() { await wait(); return []; },
+    async markFeedbackRead() {},
     async appFlags() { return { beta_open: true }; },
     async registerDevice() {},
     async lastMonthPodium() { await wait(50); return [
@@ -362,9 +371,7 @@ export function createDemoApi() {
         today_restos: [{ name: 'Burger King Metz Technopole', city: 'Metz', n: 3, drive: 1, last_level: 'calme', last_at: new Date(Date.now() - 12 * 60000).toISOString() }, { name: 'Le Fast-food du coin', city: 'Thionville', n: 2, drive: 0, last_level: 'frequente', last_at: new Date(Date.now() - 95 * 60000).toISOString() }],
         cities: [{ city: 'Metz', n: 96 }, { city: 'Thionville', n: 71 }, { city: 'Mondelange', n: 30 }, { city: 'Hagondange', n: 22 }, { city: 'Woippy', n: 14 }],
         top: [{ pseudo: 'BurgerHunter', n: 31, last_at: new Date().toISOString() }, { pseudo: 'DriveMaster', n: 24, last_at: new Date().toISOString() }, { pseudo: 'Testeur57', n: 19, last_at: new Date().toISOString() }],
-        feedback: { total: 12, week: 5, last: [
-          { created_at: new Date().toISOString(), pseudo: 'DriveMaster', message: 'Le bouton Signaler est un peu caché quand la carte est zoomée.', context: 'fiche' },
-          { created_at: new Date(Date.now() - 864e5).toISOString(), pseudo: 'Testeur57', message: 'Top l\'appli ! Il manque le Burger King de Woippy.', context: 'reglages' }] },
+        feedback: { total: 12, week: 5, to_answer: demoFeedback.filter((x) => !x.reply && x.can_reply).length, last: demoFeedback },
         errors: { rows_24h: 1, hits_24h: 2, last: [{ created_at: new Date().toISOString(), message: 'TypeError: exemple (démo)', screen: 'carte', app_version: '220', hits: 2 }] },
         push: { sent_7d: 14 },
         goals: { retention: { cohort: 18, reported_ever: 14, active_7d: 7 }, target_pct: 33, zone: 'Thionville-Metz', lunch_target: 15,

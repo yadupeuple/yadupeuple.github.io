@@ -1,18 +1,18 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=294';
+import { api, DEMO } from './api.js?v=295';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=294';
+} from './config.js?v=295';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=294';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=294';
-import { BRAND_PATHS } from './brands.js?v=294';
-import { suggestEmail } from './email-check.js?v=294';
+} from './levels.js?v=295';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=295';
+import { BRAND_PATHS } from './brands.js?v=295';
+import { suggestEmail } from './email-check.js?v=295';
 
 // ---------------------------------------------------------------------------
 // État
@@ -830,8 +830,10 @@ function openFeedback() {
     </div>
     <textarea id="fb-text" class="select" rows="6" maxlength="2000" placeholder="Ex. : le Drive du McDo de … est fermé le dimanche" style="width:100%;font-size:16px;resize:vertical"></textarea>
     <button type="button" class="btn btn-primary" id="fb-send" style="margin-top:10px">Envoyer</button>
-    <p class="muted" style="font-size:12.5px">Ou par e-mail : contact.yadupeuple@gmail.com</p>`);
+    <p class="muted" style="font-size:12.5px">Ou par e-mail : contact.yadupeuple@gmail.com</p>
+    <div id="fb-mine"></div>`);
   $('#btn-close').onclick = closeSheet;
+  loadMyFeedback();
   setTimeout(() => $('#fb-text')?.focus(), 80);
   $('#fb-send').onclick = async () => {
     const btn = $('#fb-send'); btn.disabled = true;
@@ -844,6 +846,86 @@ function openFeedback() {
   };
 }
 
+// ---------- Réponses aux avis (v295, idée d'Alexis) ----------
+const dayLabel = (iso) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
+const myFeedbackHtml = (x) => `<div class="adm-fb"><small>${dayLabel(x.created_at)}${x.about ? ` · ${esc(x.about)}` : ''}</small>${esc(x.message)}${x.reply
+  ? `<div class="adm-reply"><small>Réponse d'Alexis · ${dayLabel(x.replied_at)}</small>${esc(x.reply)}</div>` : ''}</div>`;
+async function loadMyFeedback() {
+  if (!state.user) return;
+  const list = await api.myFeedback().catch(() => null);
+  const box = document.getElementById('fb-mine');
+  if (!box || !list?.length) return;
+  box.innerHTML = `<div class="section-title">Tes avis</div>${list.map(myFeedbackHtml).join('')}`;
+  requestAnimationFrame(updateScrollHints);
+  const ids = list.filter((x) => x.unread).map((x) => x.id);
+  if (ids.length) api.markFeedbackRead(ids);
+}
+// À l'ouverture de l'appli : la réponse s'affiche dès que la carte est posée et que rien d'autre n'est ouvert.
+let repliesAt = 0, replyWait = null;
+async function checkReplies() {
+  if (!state.user || DEMO || replyWait || Date.now() - repliesAt < 5 * 60e3) return;
+  repliesAt = Date.now();
+  const list = await api.myFeedback().catch(() => null);
+  const fresh = (list || []).filter((x) => x.unread);
+  if (!fresh.length || replyWait) return;
+  const stop = () => { clearInterval(replyWait); replyWait = null; };
+  replyWait = setInterval(() => {
+    if (!state.user) { stop(); return; }
+    // Le petit guide passe d'abord (1re ouverture sur ce téléphone), et jamais deux fenêtres à la fois.
+    if (!introDone || state.sheetView || document.hidden || (!store.get('ydp_tuto') && !deepLink)
+      || document.body.classList.contains('intro') || document.querySelector('.badge-pop, .tuto-pop')) return;
+    stop();
+    showReply(fresh);
+  }, 800);
+}
+function showReply(list) {
+  const x = list[0], left = list.length - 1;
+  const mine = x.message.length > 180 ? `${x.message.slice(0, 180).trim()}…` : x.message;
+  document.getElementById('nudge')?.remove();
+  const el = document.createElement('div');
+  el.className = 'badge-pop reply-pop';
+  el.innerHTML = `
+    <div class="bp-card" role="dialog" aria-label="Réponse à ton avis">
+      <div class="tuto-icon">💬</div>
+      <div class="bp-name">Alexis t'a répondu</div>
+      <div class="rep-mine"><small>Ton avis du ${dayLabel(x.created_at)}${x.about ? ` · ${esc(x.about)}` : ''}</small>${esc(mine)}</div>
+      <div class="rep-text">${esc(x.reply)}</div>
+      <button type="button" class="btn btn-primary bp-btn">${left ? `Suivante (encore ${left})` : "D'accord"}</button>
+    </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  $('.bp-btn', el).onclick = () => {
+    api.markFeedbackRead([x.id]);
+    el.classList.remove('show'); el.classList.add('hide');
+    setTimeout(() => { el.remove(); if (left) showReply(list.slice(1)); }, 260);
+  };
+}
+// Côté Alexis : répondre depuis le tableau de bord
+const QUICK_REPLIES = ["Merci, c'est corrigé !", 'Merci pour ton avis, on regarde ça.', "Merci pour l'idée, c'est noté !"];
+function openReply(x) {
+  openSheet('reply', `
+    <div class="sheet-head">
+      <button class="round-btn" id="btn-back" aria-label="Retour">${ICON.back}</button>
+      <div class="grow"><h2>Répondre à ${esc(x.pseudo)}</h2><div class="sub">Ta réponse s'affichera à sa prochaine ouverture de l'appli.</div></div>
+      <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
+    </div>
+    <div class="adm-fb">${x.context ? `<small>${esc(x.context.split(' | Mozilla')[0])}</small>` : ''}${esc(x.message)}</div>
+    <div class="rep-quick">${QUICK_REPLIES.map((q) => `<button type="button" class="chip chip-btn">${esc(q)}</button>`).join('')}</div>
+    <textarea id="rep-text" class="select" rows="5" maxlength="1000" placeholder="Ta réponse" style="width:100%;font-size:16px;font-weight:500;resize:vertical">${esc(x.reply || '')}</textarea>
+    <button type="button" class="btn btn-primary" id="rep-send" style="margin-top:10px">Envoyer la réponse</button>`);
+  $('#btn-close').onclick = closeSheet;
+  $('#btn-back').onclick = () => openDashboard();
+  const t = $('#rep-text');
+  document.querySelectorAll('.rep-quick button').forEach((b, i) => b.onclick = () => { t.value = QUICK_REPLIES[i]; t.focus(); });
+  $('#rep-send').onclick = async () => {
+    const btn = $('#rep-send'); btn.disabled = true;
+    try {
+      const r = await api.replyFeedback(x.id, t.value);
+      toast(r?.message || 'Réponse envoyée.');
+      if (r?.ok) openDashboard(); else btn.disabled = false;
+    } catch (err) { toast(err.message || 'Envoi impossible pour le moment.'); btn.disabled = false; }
+  };
+}
 // « Une info est fausse ? » depuis une fiche : arrive dans les avis (table feedback) avec le resto en contexte.
 // Pas besoin de compte. Rien n'est corrigé tout seul : Alexis vérifie puis corrige dans la base.
 function openWrongInfo(id) {
@@ -1991,9 +2073,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=294`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=295`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=294`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=295`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2053,7 +2135,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=294" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=295" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2127,8 +2209,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=294" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=294) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=295" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=295) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2137,7 +2219,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=294" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=295" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2150,7 +2232,7 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=294" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=295" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
@@ -2245,7 +2327,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=294" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=295" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2659,7 +2741,7 @@ async function openDashboard() {
       <div class="adm-kpi"><strong>${n(a.total)}</strong><span>comptes</span>${plus(a.today, "aujourd'hui")}</div>
       <div class="adm-kpi"><strong>${n(a.active_7d)}</strong><span>actifs sur 7 jours</span><em class="zero">${n(a.with_report)} ${a.with_report > 1 ? 'ont' : 'a'} déjà signalé</em></div>
       <div class="adm-kpi"><strong>${n(r.total)}</strong><span>signalements</span>${plus(r.today, "aujourd'hui")}</div>
-      <div class="adm-kpi"><strong>${n(d.feedback.total)}</strong><span>avis reçus</span>${plus(d.feedback.week, 'sur 7 jours')}</div>
+      <div class="adm-kpi" id="adm-goto-fb" role="button" tabindex="0" style="cursor:pointer"><strong>${n(d.feedback.total)}</strong><span>avis reçus ›</span>${d.feedback.to_answer ? `<em>${n(d.feedback.to_answer)} sans réponse</em>` : plus(d.feedback.week, 'sur 7 jours')}</div>
     </div>
     ${goals}
     <div class="section-title">📍 Restos signalés aujourd'hui${(d.today_restos || []).length ? ` (${(d.today_restos || []).length})` : ''}</div>
@@ -2673,8 +2755,10 @@ async function openDashboard() {
     ${list(d.cities, (c) => `<div class="adm-row"><span>${esc(c.city)}</span><b>${n(c.n)}</b></div>`)}
     <div class="section-title">🏅 Testeurs les plus actifs (3 semaines)</div>
     ${list(d.top, (t, i) => `<div class="adm-row"><span>${i + 1}. ${esc(t.pseudo)}</span><b>${n(t.n)}</b></div>`)}
-    <div class="section-title">💬 Derniers avis</div>
-    ${list(d.feedback.last, (f) => `<div class="adm-fb"><small>${esc(f.pseudo)} · ${when(f.created_at)}${f.context ? ` · ${esc(f.context)}` : ''}</small>${esc(f.message)}</div>`)}
+    <div class="section-title" id="adm-fb-title">💬 Derniers avis${d.feedback.to_answer ? ` (${n(d.feedback.to_answer)} sans réponse)` : ''}</div>
+    ${list(d.feedback.last, (f) => `<div class="adm-fb"><small>${esc(f.pseudo)} · ${when(f.created_at)}${f.context ? ` · ${esc(f.context)}` : ''}</small>${esc(f.message)}
+      ${f.reply ? `<div class="adm-reply"><small>Ta réponse · ${when(f.replied_at)} · ${f.reply_read_at ? 'lue ✓' : 'pas encore lue'}</small>${esc(f.reply)}</div>` : ''}
+      ${f.can_reply ? `<button type="button" class="adm-answer" data-fb="${f.id}">${f.reply ? 'Modifier ma réponse' : 'Répondre'}</button>` : f.can_reply === false ? '<small class="adm-noreply">Envoyé sans compte : pas de réponse possible.</small>' : ''}</div>`)}
     <div class="section-title">⚠️ Erreurs de l'appli (24 h)</div>
     <p class="muted" style="margin:0 0 6px">${d.errors.rows_24h ? `${n(d.errors.rows_24h)} erreur${d.errors.rows_24h > 1 ? 's différentes' : ''}, ${n(d.errors.hits_24h)} fois en tout.` : 'Aucune erreur ces dernières 24 h ✅'}</p>
     ${d.errors.rows_24h ? list(d.errors.last, (e) => `<div class="adm-fb"><small>${when(e.created_at)} · ${esc(e.screen || '?')} · v${esc(e.app_version || '?')} · ×${n(e.hits)}</small>${esc(e.message)}</div>`) : ''}
@@ -2686,6 +2770,8 @@ async function openDashboard() {
     <div class="adm-row"><span>⭐ Favoris enregistrés</span><b>${n(a.favorites)}</b></div>
     <button class="btn btn-ghost" id="btn-dash-refresh" style="margin-top:14px">🔄 Actualiser</button>`);
   bind();
+  $('#adm-goto-fb').onclick = () => $('#adm-fb-title').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  document.querySelectorAll('#sheet-body .adm-answer').forEach((b) => b.onclick = () => openReply(d.feedback.last.find((x) => String(x.id) === b.dataset.fb)));
   $('#btn-dash-refresh').onclick = () => openDashboard();
 }
 
@@ -2714,6 +2800,7 @@ async function onUserChanged(user) {
     api.registerDevice(deviceId()); // anti-triche parrainage : identifiant anonyme du téléphone
     setTimeout(syncPushSubscription, 4000); // alertes : remet l'abonnement de ce téléphone à jour côté serveur
     setTimeout(() => { custom.load().catch(() => {}); prefetchAccount(); }, 2500); // compte prêt avant qu'on l'ouvre
+    repliesAt = 0; setTimeout(checkReplies, 3000); // une réponse à un de ses avis ?
     await Promise.all([refreshProfile(), loadFavorites()]);
     if (wantedPseudo && state.profile && state.profile.pseudo !== wantedPseudo) {
       toast(`Pseudo « ${wantedPseudo} » déjà pris : tu peux le changer dans Réglages.`, 4500);
@@ -3280,7 +3367,7 @@ async function start() {
   await refreshStatuses();
   mark('statuts');
   setInterval(() => { if (!document.hidden) refreshStatuses(true); }, REFRESH_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStatuses(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshStatuses(); checkReplies(); } });
 }
 
 start();

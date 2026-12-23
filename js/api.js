@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=294';
-import { createDemoApi } from './demo.js?v=294';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=295';
+import { createDemoApi } from './demo.js?v=295';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -173,6 +173,10 @@ function createSupabaseApi() {
     registerDevice: (d) => rpc('register_device', { p_device: d }).catch(() => {}),
     appFlags: () => rpc('get_app_flags'),
     submitFeedback: (message, context) => rpc('submit_feedback', { p_message: message, p_context: context }),
+    // Réponses aux avis (v295) : l'administrateur répond (contrôlé par la base), la personne lit sa réponse dans l'appli.
+    replyFeedback: (id, reply) => rpc('reply_feedback', { p_id: id, p_reply: reply }),
+    myFeedback: () => rpc('my_feedback'),
+    markFeedbackRead: (ids) => rpc('mark_feedback_read', { p_ids: ids }).catch(() => {}),
     partnerTrack: (id, kind) => rpc('partner_track', { p_establishment: id, p_kind: kind }).catch(() => {}),
     myRestaurant: () => rpc('get_my_restaurant'),
     adminDashboard: () => rpc('get_admin_dashboard'), // réservé au compte d'Alexis (contrôlé par la base)
