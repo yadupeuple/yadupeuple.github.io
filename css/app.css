@@ -954,4 +954,6 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .hours-both ul { grid-template-columns: max-content max-content max-content; }
 .hours-both li > span:nth-child(2) { font-variant-numeric: tabular-nums; }
 .hours-both .hours-head > span { font-weight: 800; color: var(--muted); }
+.hours-note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.hours-note + .hours-ask { margin-top: 2px; white-space: nowrap; }
 .hours-ask { display: block; margin-top: 8px; text-align: left; padding: 0; border: 0; background: none; color: var(--teal-dark); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
