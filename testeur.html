@@ -66,8 +66,9 @@
   <section class="card">
     <h2>Comment ça se passe</h2>
     <div class="line"><span class="num">1</span><div><b>Tu crées ton compte</b><br>Un pseudo, un e-mail, un mot de passe.</div></div>
-    <div class="line"><span class="num">2</span><div><b>Tu vas au fast-food comme d'habitude</b><br>Sur place, ouvre l'appli et touche le resto.</div></div>
-    <div class="line"><span class="num">3</span><div><b>Tu dis s'il y a du monde</b><br>Un signalement prend 2 secondes. Un par semaine, c'est déjà super.</div></div>
+    <div class="line"><span class="num">2</span><div><b>Tu acceptes la position</b><br>Quand ton téléphone la demande, touche «&nbsp;Autoriser&nbsp;». <b>Sans elle, tu ne peux pas signaler</b>&nbsp;: elle sert à vérifier que tu es sur place.</div></div>
+    <div class="line"><span class="num">3</span><div><b>Tu vas au fast-food comme d'habitude</b><br>Sur place, ouvre l'appli et touche le resto.</div></div>
+    <div class="line"><span class="num">4</span><div><b>Tu dis s'il y a du monde</b><br>Un signalement prend 2 secondes. Un par semaine, c'est déjà super.</div></div>
   </section>
 
   <details class="card">
@@ -103,7 +104,8 @@
 
   <details class="card">
     <summary>Questions fréquentes</summary>
-    <p><b>Pourquoi la localisation ?</b> Pour vérifier que tu es bien sur place (moins de 100 m du resto) quand tu signales.</p>
+    <p><b>Pourquoi la position ?</b> Pour vérifier que tu es bien sur place (moins de 100 m du resto) quand tu signales. Sans elle, tu peux regarder la carte, mais pas signaler. Elle n'est jamais affichée aux autres.</p>
+    <p><b>J'ai refusé la position, je fais quoi ?</b> Dans l'appli, touche le bouton rond en forme de cible, à droite de la carte&nbsp;: elle t'explique comment la remettre sur ton téléphone.</p>
     <p><b>Ça dure combien de temps ?</b> 3 semaines, partout en France.</p>
     <p><b>Un bug, une idée ?</b> Dans l'appli : ton compte en haut à droite, puis Réglages › Donner mon avis.</p>
     <p><b>Je peux inviter des amis ?</b> Oui, chaque ami qui fait son premier signalement te rapporte des points.</p>
@@ -131,8 +133,8 @@
     window.addEventListener('load', function () {
       setTimeout(function () {
         if (navigator.connection && navigator.connection.saveData) return;
-        ['./', 'css/app.css?v=300', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=300', 'js/api.js?v=300', 'js/config.js?v=300',
-          'js/levels.js?v=300', 'js/mapstyle.js?v=300', 'js/brands.js?v=300', 'js/email-check.js?v=300', 'js/demo.js?v=300', 'js/demo-data.js?v=300',
+        ['./', 'css/app.css?v=301', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=301', 'js/api.js?v=301', 'js/config.js?v=301',
+          'js/levels.js?v=301', 'js/mapstyle.js?v=301', 'js/brands.js?v=301', 'js/email-check.js?v=301', 'js/demo.js?v=301', 'js/demo-data.js?v=301',
           'vendor/maplibre-gl.js'].forEach(function (u) { fetch(u, { priority: 'low' }).catch(function () {}); });
       }, 300);
     });
@@ -140,6 +142,6 @@
     document.querySelectorAll('[data-ev]').forEach(function (l) { l.addEventListener('click', function () { if (window.ydpEvent) window.ydpEvent(l.dataset.ev); }); });
   })();
 </script>
-<script src="js/stats.js?v=300" defer></script>
+<script src="js/stats.js?v=301" defer></script>
 </body>
 </html>
