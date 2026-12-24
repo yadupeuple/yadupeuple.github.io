@@ -24,23 +24,23 @@
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preconnect" href="https://ygekcpnsjbbdgtmlxdce.supabase.co" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/fav-64.png?v=305" type="image/png" sizes="64x64">
-  <link rel="icon" href="icons/fav-192.png?v=305" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="icons/icon-512.png?v=305">
+  <link rel="icon" href="icons/fav-64.png?v=306" type="image/png" sizes="64x64">
+  <link rel="icon" href="icons/fav-192.png?v=306" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-512.png?v=306">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <!-- v294 : tous les fichiers de l'appli demandés d'un coup (avant : trois vagues à la suite, 1 s de perdue sur mobile) -->
-  <link rel="modulepreload" href="js/app.js?v=305">
-  <link rel="modulepreload" href="js/api.js?v=305">
-  <link rel="modulepreload" href="js/config.js?v=305">
-  <link rel="modulepreload" href="js/levels.js?v=305">
-  <link rel="modulepreload" href="js/mapstyle.js?v=305">
-  <link rel="modulepreload" href="js/brands.js?v=305">
-  <link rel="modulepreload" href="js/email-check.js?v=305">
-  <link rel="modulepreload" href="js/demo.js?v=305">
-  <link rel="modulepreload" href="js/demo-data.js?v=305">
+  <link rel="modulepreload" href="js/app.js?v=306">
+  <link rel="modulepreload" href="js/api.js?v=306">
+  <link rel="modulepreload" href="js/config.js?v=306">
+  <link rel="modulepreload" href="js/levels.js?v=306">
+  <link rel="modulepreload" href="js/mapstyle.js?v=306">
+  <link rel="modulepreload" href="js/brands.js?v=306">
+  <link rel="modulepreload" href="js/email-check.js?v=306">
+  <link rel="modulepreload" href="js/demo.js?v=306">
+  <link rel="modulepreload" href="js/demo-data.js?v=306">
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="css/app.css?v=305" id="app-css">
+  <link rel="stylesheet" href="css/app.css?v=306" id="app-css">
   <style>/* Secours si app.css n'arrive pas : on garde l'écran turquoise au lieu d'une page sans style */
     html.booting, html.booting body, html.css-wait, html.css-wait body { background:#46B8B9; margin:0 }
     html.booting body > *:not(#welcome), html.css-wait body > * { visibility:hidden }
@@ -84,20 +84,60 @@
   </section>
 
   <!-- Écran d'accueil -->
-  <section class="welcome" id="welcome" hidden>
+  <section class="welcome explique" id="welcome" hidden>
     <div class="welcome-inner">
       <div class="welcome-logo">
-        <img src="icons/logo-boot.webp" alt="Y'a du peuple ?" width="242" height="203">
+        <img src="icons/logo-boot.webp" alt="Y'a du peuple ?" width="176" height="148">
       </div>
-      <h1 class="sr-only">Y'a du peuple&nbsp;?</h1>
+      <h1>L'affluence de ton fast-food,<br>en salle et au drive,<br>avant de prendre la voiture.</h1>
       <p class="slogan" id="slogan">Venu pour manger, pas pour poireauter.</p>
       <div class="welcome-actions">
-        <button class="btn btn-primary" id="welcome-login">Créer mon compte gratuit</button>
-        <button class="btn btn-ghost-light" id="welcome-skip">Continuer sans compte</button>
+        <button class="btn btn-primary" id="welcome-skip">Voir la carte</button>
+        <button class="btn btn-ghost-light" id="welcome-login">Créer mon compte gratuit</button>
         <button class="link-btn" id="welcome-have" hidden>J'ai déjà un compte</button>
       </div>
-      <p class="welcome-note">L'affluence des fast-foods, salle et drive.<br>Un compte sert à signaler et à gagner des points.<br><a href="confidentialite.html" style="color:#94A3B8">Confidentialité</a> · <a href="cgu.html" style="color:#94A3B8">Conditions</a> · <a href="mentions-legales.html" style="color:#94A3B8">Mentions légales</a></p>
       <div class="welcome-form" id="welcome-form" hidden></div>
+    </div>
+    <!-- Explications sous les boutons : la carte dépasse en bas du premier écran, comme dans l'appli (carte, puis feuille blanche) -->
+    <div class="welcome-more">
+      <button class="wm-map" data-go="carte"><img src="icons/accueil-carte.webp" width="600" height="350" loading="lazy" alt="Voir la carte. Exemple à Bourg-en-Bresse : six fast-foods, chacun avec la couleur de son affluence."></button>
+      <div class="wm-sheet">
+        <section>
+        <h2>Une couleur par resto</h2>
+        <div class="lx-row"><span class="dot" style="background:#22C55E"></span><div><b>Calme</b>&nbsp;: tu commandes tout de suite.</div></div>
+        <div class="lx-row"><span class="dot" style="background:#EAB308"></span><div><b>Un peu de monde</b>&nbsp;: ça avance bien.</div></div>
+        <div class="lx-row"><span class="dot" style="background:#F97316"></span><div><b>Animé</b>&nbsp;: tu attends ton tour.</div></div>
+        <div class="lx-row"><span class="dot" style="background:#EF4444"></span><div><b>Y'a du peuple&nbsp;!</b>&nbsp;: longue attente.</div></div>
+        <p class="wm-small">Plus de 3&nbsp;800 fast-foods partout en France. L'image est un exemple, à Bourg-en-Bresse.</p>
+        </section>
+        <section>
+        <h2>Comment ça marche</h2>
+        <ol class="wm-steps">
+          <li><b>Regarde la carte</b>Autour de toi ou dans une autre ville, sans compte.</li>
+          <li><b>Va au plus calme</b>Touche un resto pour voir la salle, le drive et la route pour y aller.</li>
+          <li><b>Sur place, dis s'il y a du monde</b>Ça prend quelques secondes et ça aide ceux qui arrivent après toi.</li>
+        </ol>
+        </section>
+        <section>
+        <h2>D'où viennent les infos</h2>
+        <p>Des gens sur place, à moins de 100&nbsp;m du resto. Leur signalement s'affiche pendant une heure.</p>
+        <p>Quand personne n'a signalé, l'appli montre l'affluence habituelle à cette heure-là. La fiche du resto te dit toujours si c'est signalé ou habituel.</p>
+        </section>
+        <section>
+        <h2>À quoi sert un compte</h2>
+        <p>Il est gratuit, et il te permet de&nbsp;:</p>
+        <ul>
+          <li>signaler et gagner des points</li>
+          <li>garder tes restos favoris</li>
+          <li>être alerté quand un favori est calme</li>
+        </ul>
+        </section>
+        <div class="wm-fin">
+        <button class="btn btn-primary" data-go="carte">Voir la carte</button>
+        <button class="btn btn-ghost" data-go="compte">Créer mon compte gratuit</button>
+        <p class="wm-legal"><a href="confidentialite.html">Confidentialité</a> · <a href="cgu.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a><br>Carte&nbsp;: OpenFreeMap, ©&nbsp;OpenMapTiles, ©&nbsp;OpenStreetMap</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -107,7 +147,7 @@
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="js/app.js?v=305"></script>
+  <script type="module" src="js/app.js?v=306"></script>
   <script>
   /* Contrôle du style : si app.css n'a pas été appliqué (réseau coupé au 1er chargement), on le redemande, puis on recharge la page une fois. */
   (function () {
@@ -117,7 +157,7 @@
       document.documentElement.classList.add('css-wait');
       if (n === 0) {
         var l = document.createElement('link'); l.rel = 'stylesheet';
-        l.href = 'css/app.css?v=305&r=' + Date.now(); document.head.appendChild(l);
+        l.href = 'css/app.css?v=306&r=' + Date.now(); document.head.appendChild(l);
         setTimeout(function () { check(1); }, 2500);
       } else if (!sessionStorage.getItem('ydp_css_reload')) {
         sessionStorage.setItem('ydp_css_reload', '1'); location.reload();
@@ -144,6 +184,6 @@
     } catch (e) {}
   })();
   </script>
-<script src="js/stats.js?v=305" defer></script>
+<script src="js/stats.js?v=306" defer></script>
 </body>
 </html>

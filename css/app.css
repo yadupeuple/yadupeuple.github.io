@@ -959,3 +959,46 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .hours-note { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .hours-note + .hours-ask { margin-top: 2px; white-space: nowrap; }
 .hours-ask { display: block; margin-top: 8px; text-align: left; padding: 0; border: 0; background: none; color: var(--teal-dark); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Accueil expliqué (25/12/2026, v306) : l'écran turquoise défile, la carte dépasse en bas, puis une feuille blanche comme dans l'appli.
+   Tout est sous .explique : l'ancienne page demo.html n'est pas concernée. */
+.explique { display: block; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.explique .welcome-inner { max-width: 428px; margin: 0 auto; padding: calc(26px + var(--safe-top)) 24px 24px; }
+.explique .welcome-logo { margin-bottom: 14px; }
+.explique h1 { font-size: min(23px, 6vw); line-height: 1.25; font-weight: 800; color: var(--navy); margin: 0 0 8px; text-shadow: none; }
+.explique .slogan { font-size: 16px; line-height: 1.35; min-height: 44px; margin: 0 0 14px; }
+.explique.with-form h1, .explique.with-form .welcome-more { display: none; }
+.welcome-more { max-width: 600px; margin: 0 auto; color: #26354F; font-size: 16px; line-height: 1.5; }
+.wm-map { display: block; width: 100%; height: 350px; border: 0; padding: 0; background: #E3EDD0; border-radius: 28px 28px 0 0; overflow: hidden; }
+.wm-map img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wm-sheet { position: relative; margin-top: -28px; padding: 26px 24px calc(24px + var(--safe-bottom)); padding-bottom: calc(24px + var(--safe-bottom) + 100lvh - 100svh); background: #fff; border-radius: 28px 28px 0 0; }
+.wm-sheet section { margin-bottom: 34px; }
+.wm-sheet h2 { font-size: 20px; line-height: 1.25; color: var(--navy); margin: 0 0 10px; }
+.wm-sheet p { margin: 0 0 10px; }
+.wm-sheet ul { margin: 0; padding-left: 20px; }
+.wm-sheet li { margin: 5px 0; }
+.wm-sheet b { color: var(--navy); }
+.wm-sheet .lx-row { padding: 5px 0; gap: 11px; }
+.wm-sheet .lx-row .dot { width: 14px; height: 14px; margin-top: 5px; }
+.wm-sheet .wm-small { font-size: 14px; color: #5B6B82; margin: 10px 0 0; }
+.wm-steps { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
+.wm-sheet .wm-steps li { position: relative; counter-increment: etape; padding-left: 48px; margin: 0 0 16px; }
+.wm-steps li::before { content: counter(etape); position: absolute; left: 0; top: 2px; width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: var(--navy); font-weight: 900; display: grid; place-items: center; }
+.wm-steps b { display: block; }
+.wm-fin .btn + .btn { margin-top: 12px; }
+.wm-fin .wm-legal { margin: 22px 0 0; text-align: center; font-size: 13px; color: #5B6B82; }
+.wm-legal a { color: #0F766E; }
+.explique :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+@media (max-height: 620px) { .explique .welcome-logo img { max-width: 140px; height: auto; } }
+/* Grand écran : texte et boutons à gauche, carte à droite, explications sur deux colonnes */
+@media (min-width: 900px) {
+  .explique:not(.with-form) { display: grid; grid-template-columns: 1fr minmax(0, 420px) minmax(0, 620px) 1fr; column-gap: 40px; align-items: center; }
+  .explique:not(.with-form) .welcome-inner { grid-column: 2; padding: 24px 0; min-height: calc(100vh - 96px); display: flex; flex-direction: column; justify-content: center; }
+  .explique:not(.with-form) .welcome-more { display: contents; }
+  .explique h1 { font-size: 28px; }
+  .explique .slogan { font-size: 17px; }
+  .wm-map { grid-column: 3; height: auto; aspect-ratio: 600 / 350; border-radius: 28px; box-shadow: var(--shadow); }
+  .wm-sheet { grid-column: 1 / -1; margin: 0; padding: 40px max(32px, calc(50% - 540px)) 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; }
+  .wm-sheet section { margin: 0; }
+  .wm-fin { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 420px; }
+}
