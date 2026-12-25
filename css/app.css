@@ -362,12 +362,12 @@ body.intro .cards { opacity: 0; transform: translateY(20px); pointer-events: non
 /* Accueil : le bleu va jusque sous la barre de navigation du téléphone */
 html.on-welcome, html.on-welcome body { background: #1FCBB7; }
 /* Au chargement : rien d'affiché (fond bleu) tant qu'on ne sait pas s'il faut l'accueil ou la carte */
-html.booting, html.booting body { background: #46B8B9; }
+html.booting, html.booting body { background: #1FCBB7; }
 /* Écran de démarrage : identique à l'écran de lancement du téléphone (même fond uni, logo à la même taille et au même endroit),
    pour ne voir qu'une seule image ; reste affiché jusqu'au départ de la plongée, puis s'efface en fondu (v215). */
 html.booting body::before {
   content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  background: #46B8B9 url(../icons/logo-boot.webp) center calc(50% - 13px) / 208px auto no-repeat;
+  background: #1FCBB7 url(../icons/demarrage.webp) center calc(50% - 13px) / 276px auto no-repeat;
   transition: opacity .4s ease;
 }
 html.boot-out body::before { opacity: 0; }
@@ -878,7 +878,7 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 #wheel .wh-stage { position: relative; width: min(88vw, 52vh, 460px); aspect-ratio: 1; margin: 16px 0 10px; }
 #wheel canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(11,31,58,.35)); }
 #wheel .wh-ptr { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #0B1F3A; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
-#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=247') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=309') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 #wheel .wh-now { min-height: 44px; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(11,31,58,.35); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #wheel .wh-info { font-size: 15px; font-weight: 700; color: #0B1F3A; margin: 2px 0 12px; }
 #wheel .wh-actions { width: min(100%, 420px); margin-top: auto; }
@@ -968,7 +968,7 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 .ac-haut { padding: calc(20px + var(--safe-top)) 24px 0; overflow: hidden; }
 .explique .welcome-inner { margin: 0 auto; max-width: 400px; }
 .explique .welcome-logo { margin: 6px 0 16px; }
-.explique .welcome-logo img { width: 190px; height: auto; aspect-ratio: 560 / 257; object-fit: cover; object-position: top; } /* la bulle du logo ; le nom est écrit juste dessous, en grand */
+.explique .welcome-logo img { width: 150px; height: auto; } /* la bulle du logo ; le nom est écrit juste dessous, en grand */
 .ac-mot { display: inline-grid; justify-items: center; }
 .ac-mot span { grid-area: 1 / 1; opacity: 0; }
 .ac-mot .la { opacity: 1; }
@@ -1026,7 +1026,7 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
   .explique:not(.with-form) .ac-haut { display: grid; grid-template-columns: minmax(0, 560px) 340px; justify-content: center; column-gap: min(90px, 5vw); align-items: center; grid-template-rows: 100%; height: clamp(630px, 100vh - 60px, 760px); padding: 0 40px; }
   .ac-mot { justify-items: start; }
   .explique:not(.with-form) .welcome-inner { max-width: none; text-align: left; }
-  .explique:not(.with-form) .welcome-logo img { margin: 0 0 0 -76px; width: 270px; }
+  .explique:not(.with-form) .welcome-logo img { margin: 0 0 0 -20px; width: 200px; }
   .explique h1 { font-size: min(84px, 7.6vw); }
   .explique h2 { font-size: 42px; }
   .explique .ac-intro { font-size: 22px; max-width: 24em; }
