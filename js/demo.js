@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=310';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=311';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand))
   .map((e) => ({ ...e, on_highway: /\bAire de\b/.test(e.name) }));
@@ -8,7 +8,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=310';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=311';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
