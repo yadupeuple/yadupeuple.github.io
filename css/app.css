@@ -360,16 +360,20 @@ pre.export { background: #F3F4F6; border-radius: 12px; padding: 10px; font-size:
 .cards { transition: opacity .35s ease, transform .35s ease; }
 body.intro .cards { opacity: 0; transform: translateY(20px); pointer-events: none; }
 /* Accueil : le bleu va jusque sous la barre de navigation du téléphone */
-html.on-welcome, html.on-welcome body { background: #1FCBB7; }
+html.on-welcome, html.on-welcome body { background: #46B8B9; }
 /* Au chargement : rien d'affiché (fond bleu) tant qu'on ne sait pas s'il faut l'accueil ou la carte */
-html.booting, html.booting body { background: #1FCBB7; }
+html.booting, html.booting body { background: #46B8B9; }
 /* Écran de démarrage : identique à l'écran de lancement du téléphone (même fond uni, logo à la même taille et au même endroit),
    pour ne voir qu'une seule image ; reste affiché jusqu'au départ de la plongée, puis s'efface en fondu (v215). */
 html.booting body::before {
   content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  background: #1FCBB7 url(../icons/demarrage.webp) center calc(50% - 13px) / 276px auto no-repeat;
+  background: #46B8B9 url(../icons/demarrage.webp) center / 268px auto no-repeat;
+  animation: demarre .45s .12s cubic-bezier(.3,.8,.3,1) backwards;
   transition: opacity .4s ease;
 }
+/* Android montre d'abord l'icône (la bulle seule) : la bulle du logo part du même endroit, à la même taille, puis le logo entier remonte au milieu */
+@keyframes demarre { from { transform: translateY(31px); } }
+@media (prefers-reduced-motion: reduce) { html.booting body::before { animation: none; } }
 html.boot-out body::before { opacity: 0; }
 html.boot-out body > * { visibility: visible !important; }
 html.booting body > *:not(#welcome) { visibility: hidden; }
@@ -878,7 +882,7 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 #wheel .wh-stage { position: relative; width: min(88vw, 52vh, 460px); aspect-ratio: 1; margin: 16px 0 10px; }
 #wheel canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(11,31,58,.35)); }
 #wheel .wh-ptr { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #0B1F3A; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
-#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=309') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=310') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 #wheel .wh-now { min-height: 44px; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(11,31,58,.35); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #wheel .wh-info { font-size: 15px; font-weight: 700; color: #0B1F3A; margin: 2px 0 12px; }
 #wheel .wh-actions { width: min(100%, 420px); margin-top: auto; }
@@ -959,7 +963,7 @@ a.btn { display: flex; align-items: center; justify-content: center; text-align:
 /* Accueil (25/12/2026, v307) : question en grand dans l'écriture du logo, téléphone avec la vraie appli, puis l'essentiel.
    Tout est sous .explique : l'ancienne page demo.html n'est pas concernée. Mouvements : fin du bloc et js/accueil.js. */
 @font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
-.explique { --fond: #1FCBB7; display: block; place-items: normal; padding: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--fond); color: var(--navy); font-size: 17px; line-height: 1.5; }
+.explique { --fond: #46B8B9; display: block; place-items: normal; padding: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--fond); color: var(--navy); font-size: 17px; line-height: 1.5; }
 .explique h1, .explique h2, .ac-niveaux b, .explique .btn, .explique .slogan { font-family: Fredoka, system-ui, sans-serif; }
 .explique h1, .explique h2 { color: var(--navy); text-shadow: none; text-wrap: balance; letter-spacing: -.01em; }
 .explique h1 { font-size: min(52px, 13.6vw); line-height: .98; font-weight: 700; margin: 0 0 14px; }
