@@ -560,10 +560,6 @@ html.sheet-full #map, html.sheet-full .cards, html.sheet-full .backdrop { visibi
 .prize-s .link-btn { display: inline; font-size: 12.5px; padding: 0; }
 .prize-soon { background: linear-gradient(135deg, #CCFBF1, #F0FDFA); border-color: #14B8A6; }
 .prize-soon .prize-s { color: #115E59; }
-.prize-beta { background: linear-gradient(135deg, #E0E7FF, #EEF2FF); border-color: #818CF8; }
-.prize-beta .prize-s { color: #3730A3; }
-.prize-beta .prize-t { font-size: 18px; font-weight: 900; }
-.prize-beta .prize-ico { font-size: 34px; }
 .pc-launch { background: rgba(245,165,36,.16); border: 1px solid rgba(245,165,36,.5); color: #FDE68A; border-radius: 12px; padding: 9px 11px; font-size: 13px; margin-bottom: 12px; }
 .pc-launch strong { color: #F5A524; }
 .partner-card .pc-poster { margin: 10px 0 0; background: rgba(255,255,255,.12); color: #fff; text-decoration: none; display: flex; justify-content: center; }
@@ -818,7 +814,7 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 /* Bouton « signaler » grisé quand le resto est fermé (26/11/2026) */
 .btn.btn-closed, .btn.btn-closed:disabled { background: #E5E7EB; color: #6B7280; box-shadow: none; cursor: not-allowed; }
 
-/* Tableau de bord du test (27/11/2026, compte d'Alexis seulement) */
+/* Tableau de bord (27/11/2026, compte d'Alexis seulement) */
 .adm-loading { text-align: center; font-size: 34px; padding: 40px 0; }
 .adm-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .adm-kpi { background: var(--navy); color: #fff; border-radius: 16px; padding: 12px 12px 11px; }
@@ -851,7 +847,7 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 #wi-text { width: 100%; font-size: 16px; font-weight: 500; resize: vertical; margin-bottom: 10px; }
 .wi-note { font-size: 12.5px; text-align: center; margin: 10px 0 0; }
 
-/* Tableau de bord : objectifs du test */
+/* Tableau de bord : objectifs */
 .adm-goal { border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
 .adm-goal.ok { border-color: #22C55E; background: #F0FDF4; }
 .adm-goal.ko { border-color: #F5A524; background: #FFFBEB; }

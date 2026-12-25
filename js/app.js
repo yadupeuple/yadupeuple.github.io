@@ -1,19 +1,19 @@
 // Y'a du peuple ? — logique de l'appli (carte, fiche, signalement, compte).
-import { api, DEMO } from './api.js?v=307';
+import { api, DEMO } from './api.js?v=308';
 import {
   MAP_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, CONTACT_EMAIL, GOOGLE_CLIENT_ID,
   ROUTE, REFRESH_MS,
-} from './config.js?v=307';
+} from './config.js?v=308';
 import {
   LEVELS, LEVEL_INFO, WAIT_INFO, NO_INFO, levelInfo, describeStatus, mainStatus, brandShort,
   theoryLevelAt, parisNow, bestTimeToday, fmtHour, distanceM, fmtDistance, ago,
   levelFromPercent, gDay, dayHours, openDuringHour, bestTimeFromProfile, openState, hoursLines,
   estimateRoute, fmtDuration,
-} from './levels.js?v=307';
-import { airbnbize, addShieldImage } from './mapstyle.js?v=307';
-import { BRAND_PATHS } from './brands.js?v=307';
-import { suggestEmail } from './email-check.js?v=307';
-import { animeAccueil, fermeAccueil } from './accueil.js?v=307';
+} from './levels.js?v=308';
+import { airbnbize, addShieldImage } from './mapstyle.js?v=308';
+import { BRAND_PATHS } from './brands.js?v=308';
+import { suggestEmail } from './email-check.js?v=308';
+import { animeAccueil, fermeAccueil } from './accueil.js?v=308';
 
 // ---------------------------------------------------------------------------
 // État
@@ -877,7 +877,7 @@ const ICON = {
 };
 
 // ---------------------------------------------------------------------------
-// Avis des testeurs (table feedback, lue dans Supabase)
+// Avis des utilisateurs (table feedback, lue dans Supabase)
 // ---------------------------------------------------------------------------
 function openFeedback() {
   openSheet('feedback', `
@@ -1649,7 +1649,7 @@ const BADGE_NAMES = {
   v1: 'Premier signalement', v10: '5 signalements', v50: '10 signalements', v100: '25 signalements',
   v250: '50 signalements', v500: '100 signalements', drive10: 'Éclaireur du drive',
   explorer: 'Explorateur', explorer10: 'Gastronome', explorer15: 'Cartographe', explorer20: 'Habitué du drive', resto20: 'Fin gourmet', explorer30: 'Passeport gourmand', tour_zone: 'Tour de la zone', tour_zone6: 'Baroudeur',
-  tour_zone10: 'Voyageur international', testeur: 'Testeur fondateur', ref1: 'Parrain', ref10: 'Ambassadeur',
+  tour_zone10: 'Voyageur international', testeur: 'Pionnier', ref1: 'Parrain', ref10: 'Ambassadeur',
   ref30: 'Légende du bouche-à-oreille', coup_de_feu: 'Sentinelle', regulier: 'Régulier', regulier8: 'Fidèle', regulier12: 'Inarrêtable', fiable: 'Fiable', oeil_lynx: 'Œil de lynx',
 };
 
@@ -1843,7 +1843,7 @@ function renderAuth(message = '', mode = 'login', error = '') {
   const old = error ? $('#auth-form') : null;
   const typed = old ? { pseudo: old.pseudo?.value, email: old.email?.value, password: old.password?.value, kept: old.dataset.kept } : null;
   const inApp = inAppName();
-  const lean = inApp || new URLSearchParams(location.search).has('inscription'); // déjà lu sur la page testeur : on va droit au formulaire
+  const lean = inApp || new URLSearchParams(location.search).has('inscription'); // lien direct vers l'inscription : on va droit au formulaire
   openSheet('auth', `
     <div class="sheet-head">
       <div class="grow"><h2>${mode === 'login' ? 'Connexion' : 'Créer un compte'}</h2>
@@ -2169,9 +2169,9 @@ let imagesPreloaded = false;
 function preloadAccountImages() {
   if (imagesPreloaded) return;
   imagesPreloaded = true;
-  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=307`));
+  const urls = new Set([...BADGE_ART].map((c) => `icons/badges/${c}.webp?v=308`));
   custom.load().then((list) => {
-    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=307`); });
+    (list || []).forEach((c) => { if (/\.(webp|png|svg)$/.test(c.value || '')) urls.add(`${c.value}?v=308`); });
   }).catch(() => {}).finally(() => {
     const go = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; im.decode?.().catch(() => {}); preloaded.push(im); });
     (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(go);
@@ -2201,7 +2201,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
   openSheet('account', `
     <div class="sheet-head">
       <div class="grow"><h2>${tab === 'reglages' ? 'Réglages' : 'Mon compte'}</h2></div>
-      ${isTester() ? '<button class="round-btn" id="btn-test" aria-label="Mode test">🧪</button>' : ''}
+      ${isTester() ? '<button class="round-btn" id="btn-test" aria-label="Outils du fondateur">🧪</button>' : ''}
       <button class="round-btn" id="btn-custom" aria-label="Personnaliser mon image et mon ruban">🎨</button>
       <button class="round-btn ${tab === 'reglages' ? 'on' : ''}" id="btn-settings" aria-label="Réglages">⚙️</button>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
@@ -2211,7 +2211,6 @@ async function renderAccount(tab = 'profil', opts = {}) {
         .map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>
     ${tab === 'profil' ? `
-    <div class="beta-slot"></div>
     <div class="profile-card">
       <div class="profile-head">
         <button class="avatar" id="btn-avatar" aria-label="Personnaliser mon profil">${custom.avatar(p.avatar) || esc((p.pseudo || '?').slice(0, 1).toUpperCase())}</button>
@@ -2231,7 +2230,7 @@ async function renderAccount(tab = 'profil', opts = {}) {
     </div>
     <div class="referral">
       <div class="ref-head">
-        <img class="ref-ico" src="icons/badges/ref1.webp?v=307" alt="">
+        <img class="ref-ico" src="icons/badges/ref1.webp?v=308" alt="">
         <div class="grow"><div class="t">Parrainage</div><div class="s">Invite tes amis : vous gagnez tous les deux.</div></div>
         <span class="ref-count"><b>${p.referrals ?? 0}</b>${(p.referrals ?? 0) > 1 ? 'amis' : 'ami'}</span>
       </div>
@@ -2244,7 +2243,6 @@ async function renderAccount(tab = 'profil', opts = {}) {
     <div id="tab-body">${tab === 'profil' ? '' : '<div class="spinner"></div>'}</div>
   `);
   $('#btn-close').onclick = closeSheet;
-  fillBeta($('#sheet-body'));
   $('#btn-settings').onclick = () => renderAccount(tab === 'reglages' ? 'profil' : 'reglages');
   const on = (sel, fn) => { const el = document.querySelector(sel); if (el) el.onclick = fn; };
   on('#btn-custom', () => openCustomize());
@@ -2305,8 +2303,8 @@ const custom = {
   async load() { if (!this.list.length) this.list = await api.customizations() || []; return this.list; },
   find(kind, code) { return this.list.find((c) => c.kind === kind && c.code === code); },
   // Valeur = fichier image de l'appli (icons/avatars/…svg, icons/banners/…svg) ; ancien format emoji/dégradé toléré.
-  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=307" alt="" class="${cls}">` : (v || ''); },
-  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=307) center/cover` : v; },
+  img(v, cls = '') { return /\.(webp|png|svg)$/.test(v || '') ? `<img src="${v}?v=308" alt="" class="${cls}">` : (v || ''); },
+  bg(v) { return /\.(webp|png|svg)$/.test(v || '') ? `url(${v}?v=308) center/cover` : v; },
   avatar(code) { return this.img(this.find('avatar', code)?.value, 'avatar-img' + (String(code).startsWith('badge_') ? ' is-badge' : '')); },
   // Bannière = ruban qui porte le pseudo (rubans du 16/11/2026, outils/rubans_sheet2.py, découpés tels quels).
   // Pseudo : centré sur la bande de chaque ruban (hauteur mesurée) + contour de la couleur du ruban, foncée.
@@ -2315,7 +2313,7 @@ const custom = {
   ribbon(code, pseudo) {
     const b = this.find('banner', code) || this.list.find((c) => c.kind === 'banner');
     const [ty, tc, fs = 1] = this.RIB[b?.code] || ['46%', '#0B1F3A'];
-    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=307" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
+    return `<div class="ribbon${fs < 1 ? ' big' : ''}" style="--ty:${ty};--tc:${tc};--fs:${fs};--n:${Math.max(8, [...String(pseudo || '')].length)}">${b ? `<img src="${b.value}?v=308" alt="">` : ''}<span>${esc(pseudo || '')}</span></div>`;
   },
 };
 async function openCustomize() {
@@ -2328,13 +2326,13 @@ async function openCustomize() {
     const needBadge = !all && c.requires_badge && !mine.has(c.requires_badge);
     const locked = !all && (lvl < c.min_level || needBadge);
     const on = (c.kind === 'avatar' ? p.avatar : p.banner) === c.code;
-    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=307" alt=""></span>`;
+    const inner = c.kind === 'avatar' ? `<span class="cz-emoji">${custom.img(c.value, 'cz-img')}</span>` : `<span class="cz-ribbon"><img src="${c.value}?v=308" alt=""></span>`;
     const label = c.requires_badge ? (needBadge ? '🔒' : '✅') : `${locked ? '🔒 ' : ''}Niv. ${c.min_level}`;
     return `<button type="button" class="cz ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-kind="${c.kind}" data-code="${c.code}" ${locked ? 'disabled' : ''}>
       ${inner}<span class="cz-lock">${esc(label)}</span></button>`;
   };
   // Ruban et badge du fondateur : visibles seulement sur le compte fondateur (la base les réserve aussi : badge « fondateur » jamais attribué à quelqu'un d'autre).
-  const vis = (c) => c.requires_badge !== 'fondateur' || p.is_admin;
+  const vis = (c) => p.is_admin || (c.requires_badge !== 'fondateur' && (c.requires_badge !== 'testeur' || mine.has('testeur'))); // Fondateur et Pionnier (100 premiers inscrits) : montrés seulement à ceux qui les ont
   const avatars = custom.list.filter(vis).filter((c) => c.kind === 'avatar' && !c.requires_badge);
   const badgeAv = custom.list.filter(vis).filter((c) => c.kind === 'avatar' && c.requires_badge)
     .sort((a, b) => (mine.has(b.requires_badge) - mine.has(a.requires_badge)));
@@ -2415,7 +2413,7 @@ const BADGE_FAMILIES = [
 ];
 const BADGE_ICONS = {
   v1: '📍', v10: '🖐️', v50: '🔟', v100: '🥉', v250: '🥈', v500: '🥇',
-  drive10: '🚗', explorer: '🧭', explorer10: '🍽️', explorer15: '🗺️', explorer20: '🛣️', resto20: '👨‍🍳', explorer30: '✈️', tour_zone: '🗺️', tour_zone6: '✈️', tour_zone10: '🌍', testeur: '🧪',
+  drive10: '🚗', explorer: '🧭', explorer10: '🍽️', explorer15: '🗺️', explorer20: '🛣️', resto20: '👨‍🍳', explorer30: '✈️', tour_zone: '🗺️', tour_zone6: '✈️', tour_zone10: '🌍', testeur: '🚀',
   ref1: '🤝', ref10: '📣', ref30: '👑',
   coup_de_feu: '🛡️', regulier: '📅', regulier8: '📅', regulier12: '📅', fiable: '⚡', oeil_lynx: '🦉', podium1: '🥇', podium2: '🥈', podium3: '🥉',
 };
@@ -2424,7 +2422,7 @@ const BADGE_ART = new Set(['fondateur', 'v1', 'v10', 'v50', 'v100', 'v250', 'v50
 // Badges en .svg : plus aucun (outils/badges_sheet.py et badges_sheet2.py découpent les images ChatGPT).
 const BADGE_SVG = new Set(); // tous les badges sont maintenant des images ChatGPT (.webp)
 const badgeImg = (code) => BADGE_ART.has(code)
-  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=307" alt="" class="badge-img">`
+  ? `<img src="icons/badges/${code}.${BADGE_SVG.has(code) ? 'svg' : 'webp'}?v=308" alt="" class="badge-img">`
   : `<span class="badge-emoji">${BADGE_ICONS[code] || '🏅'}</span>`;
 function badgesHtml(rows = []) {
   if (!rows.length) return '<p class="muted">Aucun badge pour le moment.</p>';
@@ -2447,23 +2445,13 @@ function badgesHtml(rows = []) {
     const list = active.filter((b) => b.family === fam).sort((a, b2) => (b2.earned - a.earned));
     if (!list.length) continue;
     const got = list.filter((b) => b.earned).length;
-    html += `<div class="badge-fam"><span>${esc(label)}</span><small>${got === list.length ? '✅ +10 pts · ' : ''}${got}/${list.length}</small></div><ul class="list">${list.map(item).join('')}</ul>`;
+    html += `<div class="badge-fam"><span>${esc(label)}</span><small>${got === list.length ? (fam === 'Spécial' ? '✅ ' : '✅ +10 pts · ') : ''}${got}/${list.length}</small></div><ul class="list">${list.map(item).join('')}</ul>`;
   }
   if (locked.length) html += `<div class="badge-fam muted-fam"><span>Bientôt disponibles</span></div><ul class="list">${locked.map(item).join('')}</ul>`;
   return html;
 }
 
 // Classements : « Ce mois-ci » (remis à zéro le 1er du mois) et « Depuis le début ».
-// Bandeau « Version test » : affiché tant que la base dit beta_open (retiré au lancement).
-let betaFlag = null;
-function fillBeta(root) {
-  const slots = (root || document).querySelectorAll('.beta-slot');
-  if (!slots.length) return;
-  const put = () => slots.forEach((el) => { el.innerHTML = betaFlag ? `<div class="prize prize-beta"><span class="prize-ico">🧪</span><div><div class="prize-t">Version test</div><div class="prize-s">Tes points et badges seront remis à zéro au lancement, sauf ceux du parrainage, gardés. Un badge spécial sera réservé aux testeurs, gardé à vie.</div></div></div>` : ''; });
-  if (betaFlag !== null) return put();
-  api.appFlags().then((f) => { betaFlag = !!f?.beta_open; put(); }).catch(() => {});
-}
-
 const REL_LABEL = { parrain: 'Ton parrain', filleul: 'Ton filleul', ami: 'Filleul de ton parrain' };
 async function renderLeaderboard(body, city = null, scope = 'month') {
   const month = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'Europe/Paris' }).format(new Date());
@@ -2481,7 +2469,6 @@ async function renderLeaderboard(body, city = null, scope = 'month') {
       <div class="prize-s">Les meilleurs du classement gagneront des cadeaux offerts par nos restos partenaires. Tes points comptent déjà : continue à signaler !</div></div></div></div>
     <div id="lb-podium"></div>
     <div id="lb-list"><div class="spinner"></div></div>`;
-  fillBeta(body);
   // Podium du mois dernier (rien s'il n'y a eu personne).
   const drawPodium = (rows) => {
     const box = document.querySelector('#lb-podium');
@@ -2725,7 +2712,7 @@ function openPseudo() {
   };
 }
 
-// Outils de test (compte testeur seulement) : position fictive + affiches QR code
+// Outils du fondateur (son compte seulement) : position fictive + affiches QR code
 function perfHtml() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem('ydp_perf') || '[]'); } catch {}
@@ -2744,10 +2731,10 @@ function openTestTools() {
   openSheet('testtools', `
     <div class="sheet-head">
       <button class="round-btn" id="btn-back" aria-label="Retour">${ICON.back}</button>
-      <div class="grow"><h2>Mode test</h2><div class="sub">Visible seulement sur ton compte.</div></div>
+      <div class="grow"><h2>Outils du fondateur</h2><div class="sub">Visible seulement sur ton compte.</div></div>
       <button class="round-btn" id="btn-close" aria-label="Fermer">${ICON.close}</button>
     </div>
-    <button class="btn btn-primary" id="btn-dashboard" style="margin-top:4px">📊 Tableau de bord du test</button>
+    <button class="btn btn-primary" id="btn-dashboard" style="margin-top:4px">📊 Tableau de bord</button>
     <button class="btn btn-dark" id="btn-wheel" style="margin-top:8px">🎡 Roue du tirage au sort</button>
     <div class="section-title">Position fictive</div>
     <p class="muted" style="margin:0 0 8px">« latitude, longitude » pour tester sans être sur place. Vide = vrai GPS.</p>
@@ -2819,7 +2806,7 @@ async function openDashboard() {
     const week = days.slice(Math.max(0, last - 7), last);
     const soir = week.length ? Math.round(10 * week.reduce((s, x) => s + x.soir, 0) / week.length) / 10 : 0;
     const cls = (ok, known) => (known ? (ok ? ' ok' : ' ko') : '');
-    return `<div class="section-title">🎯 Objectifs du test</div>
+    return `<div class="section-title">🎯 Objectifs</div>
       <div class="adm-goal${cls(pct !== null && pct >= tp, pct !== null)}">
         <div class="adm-goal-top"><strong>${pct === null ? '—' : `${pct} %`}</strong><span>Fidélité</span></div>
         <p>${rtTxt}</p>
@@ -2850,7 +2837,7 @@ async function openDashboard() {
     <div class="adm-axis"><span>🪑 Salle ${n(r.salle_21d)}</span><span>🚗 Drive ${n(r.drive_21d)}</span></div>
     <div class="section-title">🏙️ Villes (3 semaines)</div>
     ${list(d.cities, (c) => `<div class="adm-row"><span>${esc(c.city)}</span><b>${n(c.n)}</b></div>`)}
-    <div class="section-title">🏅 Testeurs les plus actifs (3 semaines)</div>
+    <div class="section-title">🏅 Les plus actifs (3 semaines)</div>
     ${list(d.top, (t, i) => `<div class="adm-row"><span>${i + 1}. ${esc(t.pseudo)}</span><b>${n(t.n)}</b></div>`)}
     <div class="section-title" id="adm-fb-title">💬 Derniers avis${d.feedback.to_answer ? ` (${n(d.feedback.to_answer)} sans réponse)` : ''}</div>
     ${list(d.feedback.last, (f) => `<div class="adm-fb"><small>${esc(f.pseudo)} · ${when(f.created_at)}${f.context ? ` · ${esc(f.context)}` : ''}</small>${esc(f.message)}
@@ -2860,7 +2847,7 @@ async function openDashboard() {
     <p class="muted" style="margin:0 0 6px">${d.errors.rows_24h ? `${n(d.errors.rows_24h)} erreur${d.errors.rows_24h > 1 ? 's différentes' : ''}, ${n(d.errors.hits_24h)} fois en tout.` : 'Aucune erreur ces dernières 24 h ✅'}</p>
     ${d.errors.rows_24h ? list(d.errors.last, (e) => `<div class="adm-fb"><small>${when(e.created_at)} · ${esc(e.screen || '?')} · v${esc(e.app_version || '?')} · ×${n(e.hits)}</small>${esc(e.message)}</div>`) : ''}
     <div class="section-title">En plus</div>
-    <div class="adm-row"><span>🧪 Badges Testeur fondateur gagnés</span><b>${n(a.testeur_badges)}</b></div>
+    <div class="adm-row"><span>🚀 Badges Pionnier donnés</span><b>${n(a.testeur_badges)} / 100</b></div>
     <div class="adm-row"><span>🤝 Comptes venus par parrainage</span><b>${n(a.referred)}</b></div>
     <div class="adm-row"><span>🔔 Comptes avec les alertes activées</span><b>${n(a.push_users)}</b></div>
     <div class="adm-row"><span>🔔 Alertes « c'est calme » envoyées (7 jours)</span><b>${n(d.push.sent_7d)}</b></div>
@@ -3212,7 +3199,7 @@ function maybeShortcut() {
   $('#short-go').onclick = () => { el.remove(); installApp(); };
 }
 
-// v285 : visiteur sans compte sur la carte → petit bandeau « Deviens testeur » (fermé = revient au plus tôt 3 jours après)
+// v285 : visiteur sans compte sur la carte → petit bandeau « Crée ton compte » (fermé = revient au plus tôt 3 jours après)
 let joinShown = false;
 function maybeJoin() {
   if (joinShown || state.user || !introDone || state.sheetView || DEMO || popupOpen()) return;
@@ -3220,13 +3207,13 @@ function maybeJoin() {
   joinShown = true;
   const el = document.createElement('div');
   el.id = 'nudge'; el.className = 'nudge';
-  el.innerHTML = `<div class="nudge-t"><b>🧪 Deviens testeur</b><span>Compte gratuit en 10 secondes</span></div>
+  el.innerHTML = `<div class="nudge-t"><b>Crée ton compte</b><span>Gratuit, en 10 secondes</span></div>
     <button class="btn btn-primary" id="join-go">C'est parti</button>
     <button class="nudge-x" id="join-x" aria-label="Fermer">✕</button>`;
   document.body.appendChild(el);
   $('#join-x').onclick = () => { store.set('ydp_join_x', String(Date.now())); el.remove(); };
   $('#join-go').onclick = () => { el.remove(); openAccount('', null, 'signup'); };
-  track('bandeau-testeur');
+  track('bandeau-compte');
 }
 setTimeout(() => { const tick = () => { maybeJoin(); maybePushLost(); maybeShortcut(); }; tick(); setInterval(tick, 8000); }, 12000);
 

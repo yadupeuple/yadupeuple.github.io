@@ -2,146 +2,20 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Bienvenue dans l'équipe des testeurs – Y'a du peuple ?</title>
+  <title>Y'a du peuple ?</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0B1F3A">
-  <link rel="icon" href="icons/fav-64.png" type="image/png">
-  <meta property="og:title" content="Bienvenue dans l'équipe des testeurs 🧪">
-  <meta property="og:description" content="Y'a du peuple ? : l'affluence des fast-foods en direct, salle et drive. Gratuit, rien à télécharger.">
+  <link rel="canonical" href="https://yadupeuple.fr/">
+  <meta property="og:title" content="Y'a du peuple ? — L'affluence des fast-foods en direct">
+  <meta property="og:description" content="Salle ou drive : regarde s'il y a du monde avant d'y aller. Gratuit.">
   <meta property="og:image" content="https://yadupeuple.fr/icons/og.png">
-  <meta property="og:url" content="https://yadupeuple.fr/testeur.html">
-  <style>
-    :root { --navy: #0B1F3A; --teal: #14B8A6; --teal-d: #0D9488; --yel: #F5A524; --ink: #0B1F3A; --muted: #5B6B82; --line: #E2E8F0; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #F1F5F9; -webkit-font-smoothing: antialiased; }
-    main { max-width: 560px; margin: 0 auto; padding: 0 0 48px; }
-    .hero { background: linear-gradient(180deg, #46B8B9, #2F9193); color: var(--navy); padding: 28px 22px 30px; border-radius: 0 0 28px 28px; text-align: center; }
-    .hero img { width: 210px; max-width: 70%; height: auto; display: block; margin: 0 auto 14px; }
-    .tagline { display: inline-block; background: var(--navy); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .06em; padding: 5px 12px; border-radius: 999px; }
-    .hero h1 { font-size: 27px; line-height: 1.2; margin: 14px 0 8px; font-weight: 900; }
-    .hero p { margin: 0; font-size: 16px; font-weight: 600; }
-    .facts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-    .facts span { background: rgba(255,255,255,.9); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 14px; }
-    .cta { display: block; margin: 18px 16px 4px; background: var(--navy); color: #fff; text-align: center; text-decoration: none; font-weight: 800; font-size: 18px; padding: 16px; border-radius: 16px; box-shadow: 0 8px 20px rgba(11,31,58,.25); }
-    .cta small { display: block; font-weight: 600; font-size: 13px; opacity: .8; }
-    .card { background: #fff; margin: 14px 16px 0; border-radius: 20px; padding: 18px 18px 16px; box-shadow: 0 2px 10px rgba(11,31,58,.06); }
-    .step { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-    .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: var(--navy); font-weight: 900; display: grid; place-items: center; font-size: 17px; }
-    h2 { font-size: 19px; margin: 0; line-height: 1.25; }
-    p, li { color: #26354F; }
-    .card p { margin: 8px 0 0; }
-    ul, ol { margin: 8px 0 0; padding-left: 22px; }
-    li { margin: 5px 0; }
-    .tabs { display: flex; gap: 6px; background: #F1F5F9; padding: 4px; border-radius: 12px; margin: 12px 0 6px; }
-    .tabs button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 9px 0; font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); cursor: pointer; }
-    .tabs button.on { background: #fff; box-shadow: 0 1px 4px rgba(11,31,58,.12); }
-    .hint { background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 10px; color: #134E4A; }
-    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-    .levels div { border-radius: 10px; padding: 7px 10px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; background: #F8FAFC; }
-    .levels i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
-    .reward { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
-    .reward img { width: 84px; height: 84px; object-fit: contain; flex: none; }
-    .muted { color: var(--muted); font-size: 14px; }
-    footer { text-align: center; margin: 22px 16px 0; font-size: 13px; color: var(--muted); }
-    footer a { color: var(--teal-d); }
-    b { color: var(--ink); }
-    .alt { text-align: center; margin: 12px 16px 4px; font-size: 15px; }
-    .alt a { color: #0F766E; font-weight: 700; display: inline-block; padding: 8px; }
-    .line { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; color: #26354F; }
-    summary { font-weight: 800; font-size: 16px; cursor: pointer; padding: 4px 0; }
-  </style>
+  <meta property="og:url" content="https://yadupeuple.fr/">
+  <!-- Ancienne page des testeurs (liens déjà publiés sur Facebook, TikTok…) : renvoie vers l'accueil en gardant ?src= et ?p= ; sans ?src=, garde le site d'où vient la visite -->
+  <script>
+    var q = new URLSearchParams(location.search);
+    if (!q.get('src') && !q.get('utm_source')) { var d = ''; try { d = new URL(document.referrer).hostname; } catch (e) {} q.set('src', d || 'ancien-lien'); }
+    location.replace('./?' + q + location.hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
 </head>
-<body>
-<main>
-  <section class="hero">
-    <img src="icons/logo-boot.webp" width="560" height="472" alt="Y'a du peuple ?">
-    <h1>Aide-moi à tester l'appli</h1>
-    <p>Elle montre s'il y a du monde au fast-food, en salle et au drive, avant d'y aller.</p>
-  </section>
-
-  <a class="cta" data-ev="testeur-clic-haut" href="./?inscription">Je deviens testeur<small>Gratuit, rien à télécharger</small></a>
-  <p class="alt"><a data-ev="testeur-clic-carte" href="./?carte">Voir la carte d'abord, sans compte</a></p>
-
-  <section class="card">
-    <h2>Comment ça se passe</h2>
-    <div class="line"><span class="num">1</span><div><b>Tu crées ton compte</b><br>Un pseudo, un e-mail, un mot de passe.</div></div>
-    <div class="line"><span class="num">2</span><div><b>Tu acceptes la position</b><br>Quand ton téléphone la demande, touche «&nbsp;Autoriser&nbsp;». <b>Sans elle, tu ne peux pas signaler</b>&nbsp;: elle sert à vérifier que tu es sur place.</div></div>
-    <div class="line"><span class="num">3</span><div><b>Tu vas au fast-food comme d'habitude</b><br>Sur place, ouvre l'appli et touche le resto.</div></div>
-    <div class="line"><span class="num">4</span><div><b>Tu dis s'il y a du monde</b><br>Un signalement prend 2 secondes. Un par semaine, c'est déjà super.</div></div>
-  </section>
-
-  <details class="card">
-    <summary>Ce que tu y gagnes 🎁</summary>
-    <div class="reward">
-      <img src="icons/badges/testeur.webp" alt="Badge Testeur fondateur">
-      <div><b>Badge «&nbsp;Testeur <span style="white-space:nowrap">fondateur&nbsp;»</span></b><br><span class="muted">Gagné dès ton premier signalement, gardé à vie et réservé aux testeurs. Il apparaîtra sur ton profil le jour du lancement officiel.</span></div>
-    </div>
-    <p class="muted">Pendant le test, tu gagnes déjà des points et des badges, mais ils repartent à zéro au lancement, sauf le badge Testeur fondateur et tout ce que tu gagnes en parrainant (points et badges de parrainage), gardés.</p>
-    <h3 style="margin:18px 0 8px">Et après le lancement</h3>
-    <p>Des <b>récompenses</b> arrivent pour ceux qui signalent : cadeaux, lots avec des restos partenaires… On vous en dira plus très bientôt 🤫</p>
-    <p class="muted">Gratuit, sans achat. Les testeurs partent avec une longueur d'avance : ils connaissent déjà l'appli le jour J 😉</p>
-  </details>
-
-  <details class="card">
-    <summary>Ajouter un raccourci sur ton téléphone (facultatif)</summary>
-    <p>L'appli s'ouvre dans ton navigateur, comme un site. Le raccourci, c'est juste une icône pour la retrouver plus vite.</p>
-    <div class="tabs" role="tablist">
-      <button type="button" data-os="android" class="on">Android</button>
-      <button type="button" data-os="ios">iPhone</button>
-    </div>
-    <ol id="os-android">
-      <li>Ouvre l'appli dans <b>Chrome</b>.</li>
-      <li>Touche les <b>3 points</b> en haut à droite.</li>
-      <li>Choisis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer l'application</b>), puis valide. Ton téléphone peut parler d'installation, mais ça crée juste l'icône.</li>
-    </ol>
-    <ol id="os-ios" hidden>
-      <li>Ouvre l'appli dans <b>Safari</b> (obligatoire sur iPhone).</li>
-      <li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li>
-      <li>Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li>
-    </ol>
-  </details>
-
-  <details class="card">
-    <summary>Questions fréquentes</summary>
-    <p><b>Pourquoi la position ?</b> Pour vérifier que tu es bien sur place (moins de 100 m du resto) quand tu signales. Sans elle, tu peux regarder la carte, mais pas signaler. Elle n'est jamais affichée aux autres.</p>
-    <p><b>J'ai refusé la position, je fais quoi ?</b> Dans l'appli, touche le bouton rond en forme de cible, à droite de la carte&nbsp;: elle t'explique comment la remettre sur ton téléphone.</p>
-    <p><b>Ça dure combien de temps ?</b> 3 semaines, partout en France.</p>
-    <p><b>Un bug, une idée ?</b> Dans l'appli : ton compte en haut à droite, puis Réglages › Donner mon avis.</p>
-    <p><b>Je peux inviter des amis ?</b> Oui, chaque ami qui fait son premier signalement te rapporte des points.</p>
-  </details>
-
-  <a class="cta" data-ev="testeur-clic-bas" href="./?inscription">Je deviens testeur</a>
-
-  <footer>
-    Une question ? <a href="mailto:contact.yadupeuple@gmail.com">contact.yadupeuple@gmail.com</a><br>
-    <a href="cgu.html">Conditions d'utilisation</a> · <a href="confidentialite.html">Confidentialité</a>
-  </footer>
-</main>
-<script>
-  (function () {
-    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    function show(os) {
-      document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.os === os); });
-      document.getElementById('os-android').hidden = os !== 'android';
-      document.getElementById('os-ios').hidden = os !== 'ios';
-    }
-    document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.os); }; });
-    show(ios ? 'ios' : 'android');
-    // Pendant la lecture, on prépare l'appli en arrière-plan : le formulaire s'ouvre presque tout de suite au toucher.
-    // Mêmes adresses que dans index.html (le ?v= change en même temps).
-    window.addEventListener('load', function () {
-      setTimeout(function () {
-        if (navigator.connection && navigator.connection.saveData) return;
-        ['./', 'css/app.css?v=307', 'vendor/maplibre-gl.css', 'vendor/supabase.js', 'js/app.js?v=307', 'js/api.js?v=307', 'js/config.js?v=307',
-          'js/levels.js?v=307', 'js/mapstyle.js?v=307', 'js/brands.js?v=307', 'js/email-check.js?v=307', 'js/demo.js?v=307', 'js/demo-data.js?v=307',
-          'vendor/maplibre-gl.js'].forEach(function (u) { fetch(u, { priority: 'low' }).catch(function () {}); });
-      }, 300);
-    });
-    // Mesure anonyme : combien de visiteurs touchent chaque bouton
-    document.querySelectorAll('[data-ev]').forEach(function (l) { l.addEventListener('click', function () { if (window.ydpEvent) window.ydpEvent(l.dataset.ev); }); });
-  })();
-</script>
-<script src="js/stats.js?v=307" defer></script>
-</body>
+<body><p><a href="./">Aller sur Y'a du peuple</a></p></body>
 </html>

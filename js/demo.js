@@ -1,5 +1,5 @@
 // Faux serveur pour le mode démo (?demo) : aucune donnée réelle n'est lue ni écrite.
-import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=307';
+import { DEMO_ESTABLISHMENTS as DEMO_ALL } from './demo-data.js?v=308';
 // Comme la base : Buffalo Grill et Flunch cachés (24/11/2026).
 const DEMO_ESTABLISHMENTS = DEMO_ALL.filter((e) => !/^(Buffalo Grill|Flunch)$/.test(e.brand))
   .map((e) => ({ ...e, on_highway: /\bAire de\b/.test(e.name) }));
@@ -8,7 +8,7 @@ if (new URLSearchParams(location.search).has('resto')) {
   const e = DEMO_ESTABLISHMENTS.find((x) => x.id === '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42');
   if (e) e.name = 'Votre restaurant (démo)';
 }
-import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=307';
+import { distanceM, LEVELS, theoryLevelAt, parisNow } from './levels.js?v=308';
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,7 +49,7 @@ function withStatus(e, lat, lng) {
 
 const demoFeedback = [
   { id: 1, created_at: new Date().toISOString(), pseudo: 'DriveMaster', message: 'Le bouton Signaler est un peu caché quand la carte est zoomée.', context: 'fiche', can_reply: true },
-  { id: 2, created_at: new Date(Date.now() - 864e5).toISOString(), pseudo: 'Testeur57', message: 'Top l\'appli ! Il manque le Burger King de Woippy.', context: 'reglages', can_reply: true, reply: 'Merci, il est ajouté !', replied_at: new Date(Date.now() - 36e5).toISOString(), reply_read_at: new Date().toISOString() },
+  { id: 2, created_at: new Date(Date.now() - 864e5).toISOString(), pseudo: 'Burger57', message: 'Top l\'appli ! Il manque le Burger King de Woippy.', context: 'reglages', can_reply: true, reply: 'Merci, il est ajouté !', replied_at: new Date(Date.now() - 36e5).toISOString(), reply_read_at: new Date().toISOString() },
   { id: 3, created_at: new Date(Date.now() - 2 * 864e5).toISOString(), pseudo: 'sans compte', message: 'Très pratique.', context: 'reglages', can_reply: false },
 ];
 
@@ -58,7 +58,7 @@ export function createDemoApi() {
   let demoReports = 0;
   const listeners = [];
   const demoDraws = {};
-  const profile = { pseudo: 'Testeur57', points: 135, level: 2, level_name: 'Curieux', next_level_at: 250, badges: ['v1', 'v10'], member_since: '2026-11-06T13:00:00Z', reports_total: 14, reports_30d: 9, restos_total: 4, top_resto: 'McDonald\'s Kinepolis', ref_code: 'AB12CD', referrals: 2, referrals_pending: 1, parrain: null, can_set_referrer: true, avatar: 'burger', banner: 'ruban_ciel', champions: [{ city: 'Thionville', month: '2026-10-01' }] };
+  const profile = { pseudo: 'Burger57', points: 135, level: 2, level_name: 'Curieux', next_level_at: 250, badges: ['testeur', 'v1', 'v10'], member_since: '2026-11-06T13:00:00Z', reports_total: 14, reports_30d: 9, restos_total: 4, top_resto: 'McDonald\'s Kinepolis', ref_code: 'AB12CD', referrals: 2, referrals_pending: 1, parrain: null, can_set_referrer: true, avatar: 'burger', banner: 'ruban_ciel', champions: [{ city: 'Thionville', month: '2026-10-01' }] };
   if (new URLSearchParams(location.search).has('fondateur')) { profile.is_admin = true; profile.pseudo = 'Fondateur'; profile.banner = 'ruban_fondateur'; profile.avatar = 'badge_fondateur'; profile.badges.unshift('fondateur'); } // démo du compte fondateur (hors classement)
   const favorites = new Set(['1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42']);
   const demoPartner = { id: '1410c6a8-46d9-4d6c-83f2-c98b8c7a4c42', founder: true, tagline: 'Restaurant de démonstration', link_url: 'https://exemple.fr', link_label: 'Voir le menu', phone: '03 82 00 00 00',
@@ -186,8 +186,7 @@ export function createDemoApi() {
         ['banner', 'ruban_couronne', 'icons/banners/ruban_couronne.webp', 100],
         ['banner', 'ruban_fondateur', 'icons/banners/ruban_fondateur.webp', 1, 'fondateur'],
         ['avatar', 'badge_fondateur', 'icons/badges/fondateur.webp', 1, 'fondateur'],
-        // badge testeur caché jusqu'au lancement (beta_badge_visible)
-        //        ['avatar', 'badge_testeur', 'icons/badges/testeur.webp', 1, 'testeur'],
+        ['avatar', 'badge_testeur', 'icons/badges/testeur.webp', 1, 'testeur'],
         ['avatar', 'badge_v1', 'icons/badges/v1.webp', 1, 'v1'],
         ['avatar', 'badge_v10', 'icons/badges/v10.webp', 1, 'v10'],
         ['avatar', 'badge_v50', 'icons/badges/v50.webp', 1, 'v50'],
@@ -255,7 +254,7 @@ export function createDemoApi() {
       const k = scope === 'all' ? 3 : 1;
       return [
         { rang: 1, pseudo: 'BurgerHunter', points: 120 * k, is_me: false, avatar: 'dragon' },
-        { rang: 2, pseudo: 'Testeur57', points: 85 * k, is_me: !!user, avatar: profile.avatar },
+        { rang: 2, pseudo: 'Burger57', points: 85 * k, is_me: !!user, avatar: profile.avatar },
         { rang: 3, pseudo: 'DriveMaster', points: 40 * k, is_me: false, avatar: 'voiture' },
       ];
     },
@@ -263,7 +262,7 @@ export function createDemoApi() {
       await wait();
       if (!user) return [];
       return [
-        { rang: 1, pseudo: 'Testeur57', points: 85, is_me: true, avatar: profile.avatar, relation: 'moi' },
+        { rang: 1, pseudo: 'Burger57', points: 85, is_me: true, avatar: profile.avatar, relation: 'moi' },
         { rang: 2, pseudo: 'Kevin57', points: 60, is_me: false, avatar: 'frites', relation: 'filleul' },
         { rang: 3, pseudo: 'Maylixela', points: 25, is_me: false, avatar: 'glace', relation: 'parrain' },
         { rang: 4, pseudo: 'Lucie_M', points: 0, is_me: false, avatar: 'pizza', relation: 'ami' },
@@ -295,7 +294,7 @@ export function createDemoApi() {
       return [
         ...(profile.is_admin ? [['fondateur', 'Fondateur', 'Fondateur', "Créateur de Y'a du peuple ?", true, 1, 1]] : []),
         ['v1', 'Volume', 'Premier signalement', 'Faire 1 signalement', true, 1, 1],
-        // caché jusqu'au lancement : ['testeur', 'Spécial', 'Testeur fondateur', "A testé l'appli avant son lancement", true, 1, 1],
+        ['testeur', 'Spécial', 'Pionnier', 'Parmi les 100 premiers inscrits, sans points', true, 1, 1],
         ['v10', 'Volume', '5 signalements', 'Faire 5 signalements', true, 5, 5],
         ['v50', 'Volume', '10 signalements', 'Faire 10 signalements', false, 7, 10],
         ['drive10', 'Variété', 'Éclaireur du drive', 'Faire 10 signalements au drive', false, 3, 10],
@@ -340,12 +339,11 @@ export function createDemoApi() {
     async replyFeedback(id, reply) { await wait(); const x = demoFeedback.find((y) => y.id === id); if (x) Object.assign(x, { reply, replied_at: new Date().toISOString(), reply_read_at: null }); return { ok: true, message: 'Réponse envoyée. (démo)' }; },
     async myFeedback() { await wait(); return []; },
     async markFeedbackRead() {},
-    async appFlags() { return { beta_open: true }; },
     async registerDevice() {},
     async lastMonthPodium() { await wait(50); return [
       { rang: 1, pseudo: 'BurgerHunter', points: 412, avatar: 'dragon', mois: '2026-10' },
       { rang: 2, pseudo: 'DriveMaster', points: 260, avatar: 'voiture', mois: '2026-10' },
-      { rang: 3, pseudo: 'Testeur57', points: 185, avatar: 'burger', mois: '2026-10' }]; },
+      { rang: 3, pseudo: 'Burger57', points: 185, avatar: 'burger', mois: '2026-10' }]; },
     async monthlyPrize() { await wait(50); return { title: 'Un menu offert', sponsor_name: DEMO_ESTABLISHMENTS.find((x) => x.id === demoPartner.id)?.name || 'Restaurant partenaire', establishment_id: demoPartner.id, winners: 1 }; },
     async partners() { await wait(50); return [demoPartner]; },
     async partnerTrack(_id, kind) { kind === 'view' ? demoStats.views++ : demoStats.clicks++; },
@@ -375,7 +373,7 @@ export function createDemoApi() {
         reports: { total: 286, today: 23, week: 158, salle_21d: 171, drive_21d: 115 }, days,
         today_restos: [{ name: 'Burger King Metz Technopole', city: 'Metz', n: 3, drive: 1, last_level: 'calme', last_at: new Date(Date.now() - 12 * 60000).toISOString() }, { name: 'Le Fast-food du coin', city: 'Thionville', n: 2, drive: 0, last_level: 'frequente', last_at: new Date(Date.now() - 95 * 60000).toISOString() }],
         cities: [{ city: 'Metz', n: 96 }, { city: 'Thionville', n: 71 }, { city: 'Mondelange', n: 30 }, { city: 'Hagondange', n: 22 }, { city: 'Woippy', n: 14 }],
-        top: [{ pseudo: 'BurgerHunter', n: 31, last_at: new Date().toISOString() }, { pseudo: 'DriveMaster', n: 24, last_at: new Date().toISOString() }, { pseudo: 'Testeur57', n: 19, last_at: new Date().toISOString() }],
+        top: [{ pseudo: 'BurgerHunter', n: 31, last_at: new Date().toISOString() }, { pseudo: 'DriveMaster', n: 24, last_at: new Date().toISOString() }, { pseudo: 'Burger57', n: 19, last_at: new Date().toISOString() }],
         feedback: { total: 12, week: 5, to_answer: demoFeedback.filter((x) => !x.reply && x.can_reply).length, last: demoFeedback },
         errors: { rows_24h: 1, hits_24h: 2, last: [{ created_at: new Date().toISOString(), message: 'TypeError: exemple (démo)', screen: 'carte', app_version: '220', hits: 2 }] },
         push: { sent_7d: 14 },
