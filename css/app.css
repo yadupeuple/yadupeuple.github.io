@@ -73,7 +73,15 @@ input, select, textarea { font: inherit; }
 .pill:active { filter: brightness(.95); }
 .map-compact .pill:not(.cluster) { padding: 4px; font-size: 0; gap: 0; }
 .pill .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.pill .dot.live { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }
+.pill .dot.halo { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent); }
+.pill.selected .dot.halo, .pill.cluster .dot.halo { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 45%, transparent); }
+/* Signalement récent : une onde part de la pastille (transform + opacity seulement : la carte reste fluide) */
+.pill .dot.live { position: relative; }
+.pill .dot.live::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: currentColor; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .pill .dot.live::before { animation: pill-onde 2.4s ease-out infinite; }
+  @keyframes pill-onde { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(3); opacity: 0; } }
+}
 .pill.selected { background: var(--navy); color: #fff; z-index: 3; }
 .pill .car { font-size: 11px; opacity: .8; }
 .me-dot {
@@ -277,7 +285,6 @@ pre.export { background: #F3F4F6; border-radius: 12px; padding: 10px; font-size:
 .maplibregl-ctrl-attrib.maplibregl-compact-show { opacity: 1; }
 /* Pastille de regroupement : compteur bien visible */
 .pill.cluster { background: var(--navy); color: #fff; font-size: 13px; padding: 5px 10px 5px 7px; z-index: 2; }
-.pill.cluster .dot { box-shadow: 0 0 0 2px #fff; }
 /* Graphique d'affluence : onglets des jours */
 .day-tabs { display: flex; gap: 4px; margin: 2px 0 10px; overflow-x: auto; }
 .day-tab { flex: 1; min-width: 38px; border: 0; border-radius: 999px; padding: 5px 0; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; background: #F1F5F9; color: var(--ink); cursor: pointer; }
@@ -367,7 +374,7 @@ html.booting, html.booting body { background: #46B8B9; }
    pour ne voir qu'une seule image ; reste affiché jusqu'au départ de la plongée, puis s'efface en fondu (v215). */
 html.booting body::before {
   content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  background: #46B8B9 url(../icons/demarrage.webp?v=313) center calc(50% - 12px) / 276px auto no-repeat;
+  background: #46B8B9 url(../icons/demarrage.webp?v=314) center calc(50% - 12px) / 276px auto no-repeat;
   transition: opacity .4s ease;
 }
 html.boot-out body::before { opacity: 0; }
@@ -878,7 +885,7 @@ html, body, .sheet, .sheet-body, .welcome, .cards { touch-action: pan-x pan-y; }
 #wheel .wh-stage { position: relative; width: min(88vw, 52vh, 460px); aspect-ratio: 1; margin: 16px 0 10px; }
 #wheel canvas { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 24px rgba(11,31,58,.35)); }
 #wheel .wh-ptr { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #0B1F3A; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
-#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=313') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+#wheel .wh-hub { position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #fff url('../icons/icon-192.png?v=314') center / 78% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 #wheel .wh-now { min-height: 44px; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(11,31,58,.35); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #wheel .wh-info { font-size: 15px; font-weight: 700; color: #0B1F3A; margin: 2px 0 12px; }
 #wheel .wh-actions { width: min(100%, 420px); margin-top: auto; }
