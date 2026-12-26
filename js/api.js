@@ -1,6 +1,6 @@
 // Accès aux données : Supabase en vrai, ou un faux serveur en mode démo (?demo).
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=311';
-import { createDemoApi } from './demo.js?v=311';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=312';
+import { createDemoApi } from './demo.js?v=312';
 
 // Charge une table par pages de 1000 : 5 pages en parallèle, puis la suite si besoin.
 async function pagesInParallel(page, first = 5) {
@@ -163,12 +163,8 @@ function createSupabaseApi() {
       } catch {}
       return { hours, drive };
     },
-    // Courbe d'affluence habituelle (Google Maps) : 168 valeurs, jour 0 = dimanche. null si absente.
-    async popularTimes(id) {
-      const { data, error } = await sb.from('popular_times').select('profile').eq('establishment_id', id).maybeSingle();
-      if (error) return null; // table pas encore créée : on garde la courbe type
-      return data?.profile || null;
-    },
+    // Notre estimation (v312) : 168 valeurs, jour 0 = dimanche, pour les 7 jours à venir. null si absente : courbe type.
+    popularTimes: (id) => rpc('get_habitudes', { p_establishment: id }).catch(() => null),
     ranking: (scope = 'month', city = null) => rpc('get_ranking', { p_scope: scope, p_city: city }),
     friendsRanking: (scope = 'month') => rpc('get_friends_ranking', { p_scope: scope }),
     publicProfile: (pseudo) => rpc('get_public_profile', { p_pseudo: pseudo }),

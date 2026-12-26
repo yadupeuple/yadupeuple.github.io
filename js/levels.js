@@ -182,9 +182,9 @@ export function fmtDistance(m) {
 }
 
 // ---------------------------------------------------------------------------
-// Courbe d'affluence propre au resto (relevée sur Google Maps)
+// Courbe d'affluence estimée du resto (calculée par la base : schéma affluence)
 // profile : 168 valeurs (0-100 % du pic de la semaine), index = jour*24 + heure, jour 0 = dimanche.
-// Comme sur Google, les heures 0-4 h d'un jour sont la fin de soirée de ce jour-là.
+// Les heures 0-4 h d'un jour sont la fin de soirée de ce jour-là.
 // Mêmes seuils que la fonction popular_level de la base.
 // ---------------------------------------------------------------------------
 export function levelFromPercent(v) {
