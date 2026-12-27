@@ -1,0 +1,3 @@
+/*! © 2026 Y'a du peuple ? (yadupeuple.fr). Tous droits réservés : copie et réutilisation interdites sans accord écrit. */
+export const SUPABASE_URL="https://ygekcpnsjbbdgtmlxdce.supabase.co",SUPABASE_PUBLISHABLE_KEY="sb_publishable_jreZhBNIOsn-athEC7nOvw_xMawIRSx",MAP_STYLE_URL="https://tiles.openfreemap.org/styles/liberty",DEFAULT_CENTER=[6.15,49.3],DEFAULT_ZOOM=10.2,CONTACT_EMAIL="contact.yadupeuple@gmail.com",ROUTE={factorNear:1.3,factorFar:1.5,nearKm:20,farKm:100,cityKm:15,citySpeed:46,fastSpeed:100},REFRESH_MS=6e4,
+GOOGLE_CLIENT_ID="493917725058-b20mpb2og4k3m1rrnpqnvceg754j4fvq.apps.googleusercontent.com";

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Y'a du peuple ?</title>
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://yadupeuple.fr/">
+  <meta property="og:title" content="Y'a du peuple ? — L'affluence des fast-foods en direct">
+  <meta property="og:description" content="Salle ou drive : regarde s'il y a du monde avant d'y aller. Gratuit.">
+  <meta property="og:image" content="https://yadupeuple.fr/icons/og.png">
+  <meta property="og:url" content="https://yadupeuple.fr/">
+  <!-- Ancienne page des testeurs (liens déjà publiés sur Facebook, TikTok…) : renvoie vers l'accueil en gardant ?src= et ?p= ; sans ?src=, garde le site d'où vient la visite -->
+  <script>
+    var q = new URLSearchParams(location.search);
+    if (!q.get('src') && !q.get('utm_source')) { var d = ''; try { d = new URL(document.referrer).hostname; } catch (e) {} q.set('src', d || 'ancien-lien'); }
+    location.replace('./?' + q + location.hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=./"></noscript>
+</head>
+<body><p><a href="./">Aller sur Y'a du peuple</a></p></body>
+</html>

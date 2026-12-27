@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr" class="booting">
+<head>
+<script>if(!Object.hasOwn)Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Y'a du peuple ? — L'affluence des fast-foods en direct</title>
+  <meta name="description" content="Y'a du peuple au McDo, au Burger King ou au KFC ? Regarde l'affluence en direct, en salle et au drive, avant d'y aller. Gratuit, sans inscription.">
+  <link rel="canonical" href="https://yadupeuple.fr/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Y'a du peuple ?">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://yadupeuple.fr/">
+  <meta property="og:title" content="Y'a du peuple ? — L'affluence des fast-foods en direct">
+  <meta property="og:description" content="Salle ou drive : regarde s'il y a du monde avant d'y aller. Gratuit.">
+  <meta property="og:image" content="https://yadupeuple.fr/icons/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://yadupeuple.fr/icons/og.png">
+  <meta name="theme-color" content="#0B1F3A" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B1F3A" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0B1F3A">
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link rel="preconnect" href="https://ygekcpnsjbbdgtmlxdce.supabase.co" crossorigin>
+  <link rel="preload" href="css/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/fav-64.png?v=321" type="image/png" sizes="64x64">
+  <link rel="icon" href="icons/fav-192.png?v=321" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-512.png?v=321">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- v294 : tous les fichiers de l'appli demandés d'un coup (avant : trois vagues à la suite, 1 s de perdue sur mobile) -->
+  <link rel="modulepreload" href="js/app.js?v=321">
+  <link rel="modulepreload" href="js/api.js?v=321">
+  <link rel="modulepreload" href="js/config.js?v=321">
+  <link rel="modulepreload" href="js/levels.js?v=321">
+  <link rel="modulepreload" href="js/mapstyle.js?v=321">
+  <link rel="modulepreload" href="js/brands.js?v=321">
+  <link rel="modulepreload" href="js/email-check.js?v=321">
+  <link rel="modulepreload" href="js/accueil.js?v=321">
+  <link rel="modulepreload" href="js/demo.js?v=321">
+  <link rel="modulepreload" href="js/demo-data.js?v=321">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="css/app.css?v=321" id="app-css">
+  <style>/* Secours si app.css n'arrive pas : on garde l'écran turquoise au lieu d'une page sans style */
+    html.booting, html.booting body, html.css-wait, html.css-wait body { background:#46B8B9; margin:0 }
+    html.booting body > *:not(#welcome), html.css-wait body > * { visibility:hidden }
+  </style>
+</head>
+<body class="intro">
+  <div id="map" aria-label="Carte des restaurants"></div>
+
+  <!-- Barre du haut -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>Y'a du peuple&nbsp;?</div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-search" aria-label="Rechercher">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-filter" aria-label="Filtrer les restaurants">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span class="filter-badge" id="filter-badge" hidden></span>
+      </button>
+      <button class="icon-btn" id="btn-account" aria-label="Mon compte">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="demo-banner" id="demo-banner" hidden>Démo : données fictives</div>
+
+  <button class="locate-btn" id="btn-locate" aria-label="Me localiser">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+  </button>
+
+  <!-- Liste horizontale des restos proches -->
+  <section class="cards" id="cards" aria-label="Restaurants proches"></section>
+
+  <!-- Feuille du bas (fiche, signalement, compte, recherche) -->
+  <div class="backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-grip"></div>
+    <div class="sheet-body" id="sheet-body"></div>
+    <button type="button" class="scroll-hint up" id="hint-up" aria-label="Remonter" hidden><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+    <button type="button" class="scroll-hint down" id="hint-down" aria-label="Descendre" hidden><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </section>
+
+  <!-- Écran d'accueil -->
+  <section class="welcome explique" id="welcome" hidden>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ac-p" viewBox="0 0 30 40"><circle cx="15" cy="10" r="8.5"/><path d="M0 40c0-11 6-19 15-19s15 8 15 19z"/></symbol></svg>
+    <div class="ac-haut">
+      <div class="welcome-inner">
+        <div class="welcome-logo"><img src="icons/bulle.webp" alt="Y'a du peuple ?" width="560" height="371"></div>
+        <h1 aria-label="Y'a du peuple au drive ? En salle ?">Y’a du peuple<br><span class="ac-mot"><span class="la">au drive&nbsp;?</span><span>en salle&nbsp;?</span></span></h1>
+        <p class="ac-intro">Regarde l'affluence de ton fast&#8209;food avant de prendre la voiture.</p>
+        <div class="welcome-actions">
+          <button class="btn btn-primary" id="welcome-skip">Voir la carte</button>
+          <button class="btn btn-ghost-light" id="welcome-login">Créer mon compte gratuit</button>
+          <button class="link-btn" id="welcome-have" hidden>J'ai déjà un compte</button>
+        </div>
+        <div class="welcome-form" id="welcome-form" hidden></div>
+      </div>
+      <button class="ac-tel" data-go="carte" aria-label="Voir la carte. Exemple à Bourg-en-Bresse : sept fast-foods, chacun avec la couleur de son affluence."><span class="ac-ecran"><img src="icons/accueil-tel-carte.webp" width="750" height="1560" loading="lazy" alt="">
+        <span class="ac-pin" data-n="2" style="left:18.67%;top:29.1%"><i></i>BK</span>
+        <span class="ac-pin" data-n="3" style="left:27.2%;top:36.92%"><i></i>McDo</span>
+        <span class="ac-pin choisi" data-n="0" style="left:49.07%;top:51.28%"><i></i>O'Tacos</span>
+        <span class="ac-pin" data-n="0" style="left:66.4%;top:46.41%"><i></i>McDo</span>
+        <span class="ac-pin" data-n="1" style="left:76%;top:30.77%"><i></i>Subway</span>
+        <span class="ac-pin" data-n="1" style="left:75.47%;top:56.41%"><i></i>KFC</span>
+        <span class="ac-pin" data-n="0" style="left:83.2%;top:72.18%"><i></i>McDo</span>
+      </span></button>
+    </div>
+    <div class="ac-suite">
+      <section class="ac-niveaux">
+        <h2>Une couleur par resto</h2>
+        <ul>
+          <li><span class="ac-gens" style="color:#22C55E" aria-hidden="true"><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg></span><div><b>Calme</b>Pas d'attente.</div></li>
+          <li><span class="ac-gens" style="color:#EAB308" aria-hidden="true"><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg></span><div><b>Un peu de monde</b>Ça avance bien.</div></li>
+          <li><span class="ac-gens" style="color:#F97316" aria-hidden="true"><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg></span><div><b>Animé</b>Tu attends ton tour.</div></li>
+          <li><span class="ac-gens" style="color:#EF4444" aria-hidden="true"><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg><svg viewBox="0 0 30 40"><use href="#ac-p"/></svg></span><div><b>Y'a du peuple&nbsp;!</b>Longue attente.</div></li>
+        </ul>
+      </section>
+      <section class="ac-fiche">
+        <div>
+          <h2>La salle et le drive, séparés</h2>
+          <p>Touche un resto&nbsp;: tu vois s'il y a du monde à l'intérieur, et combien de voitures attendent dehors.</p>
+          <p class="ac-petit">Plus de 3&nbsp;800 fast-foods en France. Les images sont un exemple, à Bourg-en-Bresse.</p>
+        </div>
+        <div class="ac-tel ac-coupe"><div class="ac-ecran"><img src="icons/accueil-tel-fiche.webp" width="750" height="845" loading="lazy" alt="La fiche d'un resto : un peu de monde en salle, calme au drive avec 0 à 2 voitures."></div></div>
+      </section>
+      <section class="ac-textes">
+        <div>
+          <h2>Qui donne l'info&nbsp;?</h2>
+          <p>Les gens sur place, à moins de 100&nbsp;m du resto. Quand personne n'a signalé, tu vois notre estimation pour cette heure-là, et c'est écrit sur la fiche.</p>
+        </div>
+        <div>
+          <h2>Et le compte&nbsp;?</h2>
+          <p>Pas besoin pour regarder la carte. Il est gratuit et sert à signaler, à garder tes favoris et à être alerté quand c'est calme.</p>
+        </div>
+      </section>
+      <div class="ac-route" aria-hidden="true"><span></span></div>
+      <div class="ac-fin">
+        <p class="slogan" id="slogan">Venu pour manger, pas pour poireauter.</p>
+        <button class="btn btn-primary" data-go="carte">Voir la carte</button>
+        <button class="btn btn-ghost-light" data-go="compte">Créer mon compte gratuit</button>
+        <p class="wm-legal"><a href="confidentialite.html">Confidentialité</a> <a href="cgu.html">Conditions</a> <a href="mentions-legales.html">Mentions légales</a><br>Carte&nbsp;: OpenFreeMap, ©&nbsp;OpenMapTiles, ©&nbsp;OpenStreetMap</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="zone-pick" id="zone-pick" hidden></div>
+  <div class="offline" id="offline" role="alert" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/app.js?v=321"></script>
+  <script>
+  /* Contrôle du style : si app.css n'a pas été appliqué (réseau coupé au 1er chargement), on le redemande, puis on recharge la page une fois. */
+  (function () {
+    function ok() { var t = document.querySelector('.topbar'); return t && getComputedStyle(t).position === 'fixed'; }
+    function check(n) {
+      if (ok()) { document.documentElement.classList.remove('css-wait'); return; }
+      document.documentElement.classList.add('css-wait');
+      if (n === 0) {
+        var l = document.createElement('link'); l.rel = 'stylesheet';
+        l.href = 'css/app.css?v=321&r=' + Date.now(); document.head.appendChild(l);
+        setTimeout(function () { check(1); }, 2500);
+      } else if (!sessionStorage.getItem('ydp_css_reload')) {
+        sessionStorage.setItem('ydp_css_reload', '1'); location.reload();
+      } else {
+        document.documentElement.classList.remove('css-wait');
+      }
+    }
+    function start() { setTimeout(function () { check(0); }, 300); }
+    if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+  })();
+  </script>
+  <script>
+  /* Mise à jour automatique : si le site en ligne a une version plus récente que celle chargée (appli installée qui garde l'ancienne page), on recharge une fois. */
+  (function () {
+    try {
+      var cur = (document.querySelector('script[src*="js/app.js"]').getAttribute('src').match(/v=(\d+)/) || [])[1];
+      if (!cur || /[?&]demo/.test(location.search)) return;
+      fetch('index.html?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+        var m = t.match(/js\/app\.js\?v=(\d+)/);
+        if (m && +m[1] > +cur && sessionStorage.getItem('ydp_upd') !== m[1]) {
+          sessionStorage.setItem('ydp_upd', m[1]); location.reload();
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+  </script>
+<script src="js/stats.js?v=321" defer></script>
+</body>
+</html>
