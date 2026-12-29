@@ -14,13 +14,41 @@
     a { color: #0F766E; }
     header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
     header img { width: 44px; height: 44px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; line-height: 1.45; }
+    th, td { border: 1px solid #E2E8F0; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #0B1F3A; color: #fff; }
+    td:first-child { font-weight: 700; }
+    @media (max-width: 560px) { /* téléphone : une carte par donnée */
+      table, tbody, tr, td { display: block; } thead { display: none; }
+      tr { border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+      td { border: 0; padding: 1px 0; } td[data-l]::before { content: attr(data-l) " : "; color: #64748B; }
+      table { background: none; } tr { background: #fff; }
+    }
   </style>
 </head>
 <body>
 <main>
-  <header><img src="icons/fav-192.png" alt=""><div><h1>Règles de confidentialité</h1><div class="muted">Y'a du peuple ? · mise à jour le 28 décembre 2026</div></div></header>
+  <header><img src="icons/fav-192.png" alt=""><div><h1>Règles de confidentialité</h1><div class="muted">Y'a du peuple ? · mise à jour le 29 décembre 2026</div></div></header>
 
   <p>Y'a du peuple ? est une application web qui indique l'affluence des fast-foods (salle et drive) grâce aux signalements de ses utilisateurs. Cette page explique quelles données sont utilisées, pourquoi, et où elles vont. Responsable : l'éditeur de l'appli (voir les <a href="mentions-legales.html">mentions légales</a>), joignable à <a href="mailto:contact.yadupeuple@gmail.com">contact.yadupeuple@gmail.com</a>.</p>
+
+  <h2>En résumé</h2>
+  <table>
+    <thead><tr><th>Donnée</th><th>À quoi elle sert</th><th>Combien de temps</th></tr></thead>
+    <tbody>
+      <tr><td>Adresse e-mail</td><td data-l="Sert à">Te connecter, t'envoyer les e-mails de l'appli</td><td data-l="Durée">Tant que ton compte existe</td></tr>
+      <tr><td>Pseudo, points, badges, favoris, avatar, bannière, parrainage</td><td data-l="Sert à">Ton profil et le classement</td><td data-l="Durée">Tant que ton compte existe</td></tr>
+      <tr><td>Signalements (resto, affluence, heure, distance)</td><td data-l="Sert à">Afficher l'affluence, éviter la triche</td><td data-l="Durée">Sans limite ; plus aucun lien avec toi si tu supprimes ton compte</td></tr>
+      <tr><td>Position GPS</td><td data-l="Sert à">Centrer la carte, vérifier que tu es sur place</td><td data-l="Durée">Pas gardée par l'appli</td></tr>
+      <tr><td>Identifiant anonyme du téléphone</td><td data-l="Sert à">Éviter la triche au parrainage</td><td data-l="Durée">Tant que ton compte existe</td></tr>
+      <tr><td>Adresse technique des alertes</td><td data-l="Sert à">Te prévenir quand un favori est calme</td><td data-l="Durée">Jusqu'à ce que tu coupes les alertes ou supprimes ton compte</td></tr>
+      <tr><td>Avis et infos fausses signalées</td><td data-l="Sert à">Corriger l'appli et te répondre</td><td data-l="Durée">Sans limite ; plus aucun lien avec toi si tu supprimes ton compte</td></tr>
+      <tr><td>Rapports d'erreur</td><td data-l="Sert à">Réparer les bugs</td><td data-l="Durée">30 jours</td></tr>
+      <tr><td>Visites du site</td><td data-l="Sert à">Compter les visites, sans savoir qui</td><td data-l="Durée">Sans limite, toujours anonymes</td></tr>
+      <tr><td>Copies de sauvegarde</td><td data-l="Sert à">Réparer une panne</td><td data-l="Durée">14 jours chez Supabase ; une copie privée chez GitHub garde un historique plus long</td></tr>
+    </tbody>
+  </table>
+  <p>Le détail est expliqué plus bas.</p>
 
   <h2>Sans compte</h2>
   <p>La carte se consulte sans compte, sans rien enregistrer sur toi.</p>
@@ -35,6 +63,9 @@
     <li><strong>Parrainage</strong> : ton code de parrainage et, si tu en as un, le pseudo de ton parrain. Pour éviter la triche, l'appli crée au hasard un identifiant anonyme pour ton téléphone (il ne contient ni ton numéro, ni d'information sur l'appareil) et le relie à ton compte.</li>
     <li><strong>Alertes, si tu les actives</strong> : l'adresse technique qui permet d'envoyer des notifications à ton téléphone, pour te prévenir quand un de tes favoris est calme. Les notifications passent par le service de ton téléphone (Google sur Android, Apple sur iPhone). Tu peux les couper à tout moment dans les réglages de l'appli.</li>
   </ul>
+
+  <h2>Si tu as moins de 15 ans</h2>
+  <p>Il faut l'accord d'un parent (ou de la personne qui a l'autorité parentale) pour créer un compte. L'appli ne demande pas ta date de naissance. Un parent peut demander la suppression du compte de son enfant à <a href="mailto:contact.yadupeuple@gmail.com">contact.yadupeuple@gmail.com</a>.</p>
 
   <h2>Avis et erreurs</h2>
   <ul>
@@ -59,7 +90,7 @@
   <p>Une copie de sauvegarde de la base est faite chaque nuit, uniquement pour pouvoir réparer une panne : chez Supabase (gardée 14 jours) et dans un espace privé chez GitHub.</p>
 
   <h2>Durée de conservation</h2>
-  <p>Tant que ton compte existe. Si tu supprimes ton compte, ton e-mail, ton pseudo, tes points, badges, favoris, alertes et l'identifiant de ton téléphone sont effacés ; tes signalements et tes avis restent, sans lien avec toi. Les copies de sauvegarde peuvent encore contenir ces données quelque temps.</p>
+  <p>Tant que ton compte existe. Un compte resté 3 ans sans connexion est supprimé, après un e-mail envoyé au moins un mois avant. Si tu supprimes ton compte, ton e-mail, ton pseudo, tes points, badges, favoris, alertes et l'identifiant de ton téléphone sont effacés ; tes signalements et tes avis restent, sans lien avec toi. Les copies de sauvegarde peuvent encore les contenir : 14 jours chez Supabase, plus longtemps dans la copie privée chez GitHub, que seul l'éditeur peut ouvrir. Elles ne servent qu'à réparer une panne.</p>
 
   <h2>Tes droits</h2>
   <p>Dans l'appli, rubrique Compte → Réglages : <em>Télécharger mes données</em> et <em>Supprimer mon compte</em>. Pour toute autre demande (accès, rectification, effacement, opposition) : <a href="mailto:contact.yadupeuple@gmail.com">contact.yadupeuple@gmail.com</a>. Tu peux aussi saisir la CNIL (cnil.fr).</p>
