@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "fr.yadupeuple.app", "sha256_cert_fingerprints": ["ED:80:6A:AE:AC:E2:47:A1:32:EC:3A:6B:21:10:3B:2E:93:30:F9:9F:88:D4:68:D8:D6:45:3D:CF:66:63:02:21"] }
+}]
